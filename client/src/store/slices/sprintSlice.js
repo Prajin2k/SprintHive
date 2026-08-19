@@ -1,5 +1,19 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { sprintService } from '../../services/sprintService';
+import { logoutUser, clearAuth, changePassword } from './authSlice';
+import { switchActiveOrg, deleteOrganization } from './orgSlice';
+
+const initialState = {
+  sprints: [],
+  isLoading: false,
+  error: null,
+};
+
+const resetSprintState = (state) => {
+  state.sprints = [];
+  state.isLoading = false;
+  state.error = null;
+};
 
 export const fetchSprints = createAsyncThunk('sprint/fetchSprints', async (projectId, { rejectWithValue }) => {
   try {
@@ -39,31 +53,38 @@ export const deleteSprint = createAsyncThunk('sprint/deleteSprint', async ({ pro
 
 const sprintSlice = createSlice({
   name: 'sprint',
-  initialState: {
-    sprints: [],
-    isLoading: false,
-    error: null,
+  initialState,
+  reducers: {
+    clearSprintState: resetSprintState,
   },
-  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchSprints.pending, (state) => { state.isLoading = true; state.error = null; })
       .addCase(fetchSprints.fulfilled, (state, action) => { state.isLoading = false; state.sprints = action.payload.data || []; })
       .addCase(fetchSprints.rejected, (state, action) => { state.isLoading = false; state.error = action.payload; })
-      
+
       .addCase(createSprint.fulfilled, (state, action) => { if (action.payload?.data) state.sprints.push(action.payload.data); })
-      
+
       .addCase(updateSprint.fulfilled, (state, action) => {
         const updated = action.payload?.data;
         if (!updated) return;
         const index = state.sprints.findIndex(s => s._id === updated._id);
         if (index !== -1) state.sprints[index] = updated;
       })
-      
+
       .addCase(deleteSprint.fulfilled, (state, action) => {
         state.sprints = state.sprints.filter(s => s._id !== action.payload);
-      });
-  }
+      })
+
+      .addCase(switchActiveOrg, resetSprintState)
+      .addCase(deleteOrganization.fulfilled, resetSprintState)
+      .addCase(logoutUser.fulfilled, resetSprintState)
+      .addCase(logoutUser.rejected, resetSprintState)
+      .addCase(clearAuth, resetSprintState)
+      .addCase(changePassword.fulfilled, resetSprintState);
+  },
 });
+
+export const { clearSprintState } = sprintSlice.actions;
 
 export default sprintSlice.reducer;

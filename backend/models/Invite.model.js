@@ -20,7 +20,7 @@ const mongoose = require('mongoose');
 
 // Cannot invite someone as 'owner' — ownership transfer is out of scope
 const INVITE_ROLES = ['manager', 'teamlead', 'developer', 'tester'];
-const INVITE_STATUSES = ['pending', 'accepted', 'revoked'];
+const INVITE_STATUSES = ['pending', 'accepted', 'declined', 'revoked'];
 
 const inviteSchema = new mongoose.Schema(
   {

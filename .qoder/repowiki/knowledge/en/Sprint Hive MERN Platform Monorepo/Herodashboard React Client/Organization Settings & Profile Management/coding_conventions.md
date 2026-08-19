@@ -1,0 +1,6 @@
+- Form inputs are validated declaratively with zod schemas passed to `zodResolver` and errors rendered via `formState.errors`.
+- Side effects are dispatched as Redux thunks and handled by matching `.fulfilled.match(result)` on the returned promise before showing toast success or error messages.
+- Permission-gated UI sections are derived from `useOrg()` booleans (`canManageMembers`, `canInviteMembers`, `isOwner`) rather than inline role string comparisons.
+- The active organization ID is persisted across sessions via `localStorage` under the `sh_active_org_id` key and restored when loading org state.
+- Tabbed pages use a local `activeTab` state with a small reusable `TabButton` component and conditional rendering per tab name.
+- Error responses from thunks are normalized via `rejectWithValue(err.response?.data || { message })` so pages can display server-provided messages uniformly.

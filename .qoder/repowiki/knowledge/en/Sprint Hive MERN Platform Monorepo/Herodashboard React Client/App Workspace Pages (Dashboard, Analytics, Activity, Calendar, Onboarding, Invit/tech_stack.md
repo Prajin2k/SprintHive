@@ -1,0 +1,1 @@
+React functional components with Hooks; Recharts for pie/bar charts; react-big-calendar + date-fns for the calendar view; react-hook-form with zod resolver for form validation; react-redux for org/project/notification state; react-router-dom for navigation; Tailwind CSS for styling.

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -24,7 +24,13 @@ export default function OnboardingPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isLoading } = useOrg();
+  const { hasOrgs, isLoading } = useOrg();
+
+  useEffect(() => {
+    if (!isLoading && hasOrgs) {
+      navigate('/app', { replace: true });
+    }
+  }, [hasOrgs, isLoading, navigate]);
 
   const {
     register,
@@ -37,11 +43,22 @@ export default function OnboardingPage() {
 
     if (createOrganization.fulfilled.match(result)) {
       toast.success(`"${data.name}" created! Let's build something.`);
-      navigate('/app');
+      navigate('/app', { replace: true });
     } else {
       toast.error(result.payload?.message || 'Failed to create organization.');
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="text-center">
+          <div className="spinner mb-3" />
+          <p className="text-surface-400">Loading workspace…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-surface-900 bg-mesh flex items-center justify-center px-6 py-12">
@@ -111,15 +128,6 @@ export default function OnboardingPage() {
           </form>
         </div>
 
-        {/* Waiting for invite */}
-        <div className="card text-center border-dashed border-surface-600 bg-surface-800/50">
-          <div className="text-2xl mb-2">📨</div>
-          <h3 className="text-white font-medium text-sm mb-1">Waiting for an invite?</h3>
-          <p className="text-surface-400 text-xs leading-relaxed">
-            Ask your team owner to invite you. Once they send the invite,
-            check your email for the acceptance link.
-          </p>
-        </div>
       </div>
     </div>
   );

@@ -1,0 +1,6 @@
+- Controllers wrap async handlers with `asyncHandler` so thrown errors bubble to the global Express error handler without try/catch blocks.
+- Route protection composes `protect` and `restrictTo(...roles)` middlewares before controller functions on sensitive routes.
+- All Mongoose models and their enum constants are re-exported from `models/index.js`, which is required once at startup to register schemas globally.
+- Errors are thrown as `AppError` instances carrying `statusCode` and optional `errorCode`, enabling uniform JSON responses from the global error handler.
+- Socket.io rooms are scoped hierarchically (`user:<id>`, `org:<id>`, `workspace:<id>`, `project:<id>`, `task:<id>`) and membership is validated against Organization members before joining.
+- Configuration values are read exclusively from `process.env` via dotenv, with sensible defaults (e.g., `CLIENT_URL`, `PORT`) used when not provided.

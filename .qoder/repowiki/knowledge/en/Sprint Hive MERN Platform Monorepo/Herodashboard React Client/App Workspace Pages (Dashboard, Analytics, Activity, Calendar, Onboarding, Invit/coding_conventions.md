@@ -1,0 +1,6 @@
+- Pages fetch data in a `useEffect` that depends on `activeOrg._id` and guard early-return when the org is not yet available.
+- API calls use the shared `api.get(...)` client with query params like `?orgId=${activeOrg._id}` and unwrap payloads via `res.data?.data || []`.
+- Error handling follows a try/catch or `.catch` chain that sets an `error` state from `err.response?.data?.message` and renders a red-bordered banner.
+- Loading states are handled with a dedicated `loading` boolean that returns a spinner placeholder before rendering content.
+- Empty states are shown with centered cards containing the shared `empty_state.png` asset and descriptive copy instead of blank screens.
+- Navigation and redirects use `react-router-dom`'s `useNavigate` and `Link` components rather than `window.location`.

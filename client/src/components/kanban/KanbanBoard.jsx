@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { DndContext, closestCorners, DragOverlay } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import useAuth from '../../hooks/useAuth';
+import { useProject } from '../../hooks/useProject';
 import { useTask } from '../../hooks/useTask';
+import { useOrg, canUpdateTaskForProject } from '../../hooks/useOrg';
 import KanbanColumn from './KanbanColumn';
 import KanbanCard from './KanbanCard';
+import TaskDetailModal from '../tasks/TaskDetailModal';
 
 const COLUMNS = [
   { id: 'backlog', title: 'Backlog', color: 'slate' },
@@ -16,39 +19,50 @@ const COLUMNS = [
 
 const KanbanBoard = ({ projectId }) => {
   const { tasksByStatus, updateTaskStatus } = useTask();
-  const [activeTask, setActiveTask] = React.useState(null);
+  const { user } = useAuth();
+  const { activeProject } = useProject();
+  const { userOrgRole } = useOrg();
+  const [activeTask, setActiveTask] = useState(null);
+  const [selectedTask, setSelectedTask] = useState(null);
+
+  const canDragTask = (task) =>
+    canUpdateTaskForProject(userOrgRole, user?._id, activeProject, task);
+
+  const projectMembers = activeProject?.members || [];
 
   const handleDragStart = (event) => {
     const { active } = event;
     const task = Object.values(tasksByStatus).flat().find(t => t._id === active.id);
+    if (!task || !canDragTask(task)) return;
     setActiveTask(task);
   };
 
   const handleDragEnd = (event) => {
-    const { active, over } = event;
-    if (!over) return;
-    
-    // Find source and destination columns
-    const activeId = active.id;
-    const overId = over.id; // column id or another task id
+    const { over } = event;
+    if (!over || !activeTask || !canDragTask(activeTask)) {
+      setActiveTask(null);
+      return;
+    }
 
-    // Simplified: Just update status if dropping over a column or a task in a column
-    // The precise logic for reordering within the column is skipped for brevity
-    // But we extract the destination column ID
+    const overId = over.id;
+
     let destinationColId = COLUMNS.find(c => c.id === overId)?.id;
     if (!destinationColId) {
-      // It might be a task, let's find which column it belongs to
       const targetTask = Object.values(tasksByStatus).flat().find(t => t._id === overId);
       if (targetTask) {
         destinationColId = targetTask.status;
       }
     }
 
-    if (destinationColId && activeTask && activeTask.status !== destinationColId) {
+    if (destinationColId && activeTask.status !== destinationColId) {
       updateTaskStatus(projectId, activeTask._id, destinationColId);
     }
-    
+
     setActiveTask(null);
+  };
+
+  const handleTaskClick = (task) => {
+    setSelectedTask(task);
   };
 
   return (
@@ -66,6 +80,10 @@ const KanbanBoard = ({ projectId }) => {
               title={col.title} 
               color={col.color}
               tasks={tasksByStatus[col.id] || []}
+              canDragTask={canDragTask}
+              projectId={projectId}
+              projectMembers={projectMembers}
+              onTaskClick={handleTaskClick}
             />
           ))}
         </div>
@@ -74,6 +92,14 @@ const KanbanBoard = ({ projectId }) => {
           {activeTask ? <KanbanCard task={activeTask} isOverlay /> : null}
         </DragOverlay>
       </DndContext>
+
+      <TaskDetailModal
+        isOpen={!!selectedTask}
+        onClose={() => setSelectedTask(null)}
+        task={selectedTask}
+        projectId={projectId}
+        projectMembers={projectMembers}
+      />
     </div>
   );
 };

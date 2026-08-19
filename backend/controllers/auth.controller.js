@@ -182,12 +182,8 @@ exports.resendVerification = asyncHandler(async (req, res) => {
 exports.login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  console.log("Email received:", email);
-
   const user = await User.findOne({ email: email.toLowerCase().trim() })
     .select('+password +refreshTokens +emailVerificationToken');
-
-  console.log("User found:", user);
 
   if (!user || !(await user.comparePassword(password))) {
     throw new AppError('Invalid email or password.', 401);

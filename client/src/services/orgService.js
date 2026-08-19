@@ -51,8 +51,17 @@ const orgService = {
     return res.data;
   },
 
-  acceptInvite: async (token) => {
-    const res = await api.post(`/organizations/invites/${token}/accept`);
+  acceptInvite: async (tokenOrId) => {
+    const isId = typeof tokenOrId === 'string' && tokenOrId.length === 24;
+    const url = isId ? `/organizations/invites/id/${tokenOrId}/accept` : `/organizations/invites/${tokenOrId}/accept`;
+    const res = await api.post(url);
+    return res.data;
+  },
+
+  declineInvite: async (tokenOrId) => {
+    const isId = typeof tokenOrId === 'string' && tokenOrId.length === 24;
+    const url = isId ? `/organizations/invites/id/${tokenOrId}/decline` : `/organizations/invites/${tokenOrId}/decline`;
+    const res = await api.post(url);
     return res.data;
   },
 };

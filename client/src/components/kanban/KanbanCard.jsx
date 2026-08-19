@@ -3,8 +3,11 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { format, isPast } from 'date-fns';
 
-const KanbanCard = ({ task, isOverlay = false }) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task._id });
+const KanbanCard = ({ task, isOverlay = false, isDragDisabled = false, onClick }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: task._id,
+    disabled: isDragDisabled,
+  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -21,13 +24,19 @@ const KanbanCard = ({ task, isOverlay = false }) => {
 
   const isOverdue = task.deadline && isPast(new Date(task.deadline));
 
+  const assignee = task.assignedTo;
+  const assigneeName = assignee?.name;
+  const assigneeAvatar = assignee?.avatar;
+  const assigneeInitials = assignee?.initials;
+
   return (
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
-      className={`glass card-hover rounded-lg p-3 text-sm flex flex-col gap-2 cursor-grab active:cursor-grabbing border-l-4 ${priorityColors[task.priority] || 'border-l-surface-600'} ${isOverlay ? 'shadow-2xl scale-105 rotate-2' : ''}`}
+      {...(isDragDisabled ? {} : attributes)}
+      {...(isDragDisabled ? {} : listeners)}
+      onClick={!isDragDisabled && onClick ? onClick : undefined}
+      className={`glass card-hover rounded-lg p-3 text-sm flex flex-col gap-2 border-l-4 ${priorityColors[task.priority] || 'border-l-surface-600'} ${isDragDisabled ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'} ${isOverlay ? 'shadow-2xl scale-105 rotate-2' : ''}`}
     >
       <div className="flex justify-between items-start gap-2">
         <p className="text-surface-50 font-medium line-clamp-2 leading-snug flex-1">
@@ -48,13 +57,13 @@ const KanbanCard = ({ task, isOverlay = false }) => {
 
       <div className="flex justify-between items-center mt-2 pt-2 border-t border-surface-700/50">
         <div className="flex items-center gap-2">
-          {task.assignee ? (
-            <div className="w-6 h-6 rounded-full bg-surface-600 border border-surface-700 overflow-hidden" title={task.assignee.name}>
-              {task.assignee.avatar ? (
-                <img src={task.assignee.avatar} alt="assignee" className="w-full h-full object-cover" />
+          {assignee ? (
+            <div className="w-6 h-6 rounded-full bg-surface-600 border border-surface-700 overflow-hidden" title={assigneeName || 'Assigned'}>
+              {assigneeAvatar ? (
+                <img src={assigneeAvatar} alt="assignee" className="w-full h-full object-cover" />
               ) : (
                 <span className="w-full h-full flex items-center justify-center text-[10px] font-bold">
-                  {task.assignee.initials || 'U'}
+                  {assigneeInitials || 'U'}
                 </span>
               )}
             </div>

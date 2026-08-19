@@ -1,5 +1,21 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { projectService } from '../../services/projectService';
+import { logoutUser, clearAuth, changePassword } from './authSlice';
+import { switchActiveOrg, deleteOrganization } from './orgSlice';
+
+const initialState = {
+  projects: [],
+  activeProject: null,
+  isLoading: false,
+  error: null,
+};
+
+const resetProjectState = (state) => {
+  state.projects = [];
+  state.activeProject = null;
+  state.isLoading = false;
+  state.error = null;
+};
 
 export const fetchProjects = createAsyncThunk(
   'project/fetchProjects',
@@ -63,17 +79,12 @@ export const deleteProject = createAsyncThunk(
 
 const projectSlice = createSlice({
   name: 'project',
-  initialState: {
-    projects: [],
-    activeProject: null,
-    isLoading: false,
-    error: null,
+  initialState,
+  reducers: {
+    clearProjectState: resetProjectState,
   },
-  reducers: {},
   extraReducers: (builder) => {
     builder
-
-      // Fetch Projects
       .addCase(fetchProjects.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -87,7 +98,6 @@ const projectSlice = createSlice({
         state.error = action.payload;
       })
 
-      // Fetch Single Project
       .addCase(fetchProject.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -101,23 +111,17 @@ const projectSlice = createSlice({
         state.error = action.payload;
       })
 
-      // Create Project
       .addCase(createProject.fulfilled, (state, action) => {
         if (action.payload?.data) {
           state.projects.push(action.payload.data);
         }
       })
 
-      // Update Project
       .addCase(updateProject.fulfilled, (state, action) => {
         const updated = action.payload.data;
-
         if (!updated) return;
 
-        const index = state.projects.findIndex(
-          (p) => p._id === updated._id
-        );
-
+        const index = state.projects.findIndex((p) => p._id === updated._id);
         if (index !== -1) {
           state.projects[index] = updated;
         }
@@ -127,23 +131,26 @@ const projectSlice = createSlice({
         }
       })
 
-      // Delete Project
       .addCase(deleteProject.fulfilled, (state, action) => {
-        state.projects = state.projects.filter(
-          (p) => p._id !== action.payload
-        );
-
+        state.projects = state.projects.filter((p) => p._id !== action.payload);
         if (state.activeProject?._id === action.payload) {
           state.activeProject = null;
         }
-      });
+      })
+
+      .addCase(switchActiveOrg, resetProjectState)
+      .addCase(deleteOrganization.fulfilled, resetProjectState)
+      .addCase(logoutUser.fulfilled, resetProjectState)
+      .addCase(logoutUser.rejected, resetProjectState)
+      .addCase(clearAuth, resetProjectState)
+      .addCase(changePassword.fulfilled, resetProjectState);
   },
 });
 
+export const { clearProjectState } = projectSlice.actions;
+
 export const selectProjects = (state) => state.project?.projects || [];
-export const selectActiveProject = (state) =>
-  state.project?.activeProject || null;
-export const selectProjectLoading = (state) =>
-  state.project?.isLoading || false;
+export const selectActiveProject = (state) => state.project?.activeProject || null;
+export const selectProjectLoading = (state) => state.project?.isLoading || false;
 
 export default projectSlice.reducer;

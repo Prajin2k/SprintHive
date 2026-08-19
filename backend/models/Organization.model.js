@@ -141,19 +141,20 @@ const crypto = require('crypto');
 
 // ── Pre-validate: auto-generate slug from name ────────────────
 organizationSchema.pre('validate', function (next) {
-  if (!this.slug) {
+  if (!this.slug && typeof this.name === 'string' && this.name.trim()) {
     const base = this.name
       .toLowerCase()
       .replace(/[^a-z0-9\s-]/g, '')
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
       .slice(0, 40);
-    const suffix = crypto.randomBytes(3).toString('hex'); // 6-char hex
+
+    const suffix = crypto.randomBytes(3).toString('hex');
     this.slug = `${base}-${suffix}`;
   }
+
   next();
 });
-
 // Export role constants for use in middleware and controllers
 organizationSchema.statics.ROLES = ORG_ROLES;
 

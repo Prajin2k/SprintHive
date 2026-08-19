@@ -1,0 +1,5 @@
+- Domain state lives in Redux slices under `store/slices/` and is accessed from components via custom hooks in `hooks/` rather than direct slice imports.
+- API calls are encapsulated in `services/*` modules; components interact with backends only through these service functions, not raw fetch/axios calls.
+- Feature areas are grouped by folder under `components/<feature>/` (auth, projects, tasks, sprints, kanban, bugs) mirroring the backend resource model.
+- Authenticated routes are wrapped with `ProtectedRoute` from `components/auth` to enforce login and role checks before rendering page content.
+- Real-time updates are handled via the singleton socket connection in `services/socket.js` and surfaced through the notification slice.

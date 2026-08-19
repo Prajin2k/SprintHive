@@ -1,0 +1,12 @@
+schema_version: 1
+module_path: client/org_settings_and_profile
+title: Organization Settings & Profile Management
+scope:
+    - client/src/pages/app/OrgSettingsPage.jsx
+    - client/src/pages/app/ProfilePage.jsx
+    - client/src/pages/app/SettingsPage.jsx
+    - client/src/services/orgService.js
+    - client/src/store/slices/orgSlice.js
+source_files: []
+depends_on: []
+related_to: []

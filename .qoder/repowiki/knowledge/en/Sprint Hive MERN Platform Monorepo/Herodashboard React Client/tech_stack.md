@@ -1,0 +1,1 @@
+React + Vite build, Tailwind CSS + PostCSS for styling, Redux Toolkit for state management, Axios for HTTP requests, Socket.IO client for real-time notifications, and React Router for navigation.

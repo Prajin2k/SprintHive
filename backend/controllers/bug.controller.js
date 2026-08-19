@@ -3,7 +3,9 @@ const AppError = require('../utils/AppError');
 const { Bug } = require('../models/Bug.model');
 const { Activity } = require('../models/Activity.model');
 const { Project } = require('../models/Project.model');
+const { Notification } = require('../models/Notification.model');
 const { getNextSequence } = require('../utils/counters');
+const { createAndEmitNotification } = require('../services/notification.service');
 
 const BUG_WRITABLE_FIELDS = [
   'title', 'description', 'status', 'priority',
@@ -21,8 +23,9 @@ const pickBugFields = (body) => {
 
 const reportBug = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
+  const io = req.app.get('io');
 
-  const project = await Project.findById(projectId).select('organization');
+  const project = await Project.findById(projectId).select('organization name');
   if (!project) throw new AppError('Project not found', 404);
 
   const bugNumber = await getNextSequence(`bug:${projectId}`);
@@ -43,6 +46,18 @@ const reportBug = asyncHandler(async (req, res) => {
     entity: { type: 'Bug', id: bug._id, title: bug.title },
     description: `Bug reported: ${bug.title}`,
   }).catch(() => {});
+
+  // Notify assignee if bug was assigned during creation (and not self-assigned)
+  if (bug.assignedTo && String(bug.assignedTo) !== String(req.user.id)) {
+    await createAndEmitNotification(io, {
+      recipient: bug.assignedTo,
+      actor: req.user.id,
+      type: 'bug_assigned',
+      message: `You were assigned bug "${bug.title}" in project ${project.name || 'a project'}`,
+      link: `/app/projects/${projectId}`,
+      meta: { project: projectId, bug: bug._id, organization: project.organization },
+    });
+  }
 
   res.status(201).json({ success: true, data: bug });
 });
@@ -76,10 +91,11 @@ const getBug = asyncHandler(async (req, res) => {
 
 const updateBug = asyncHandler(async (req, res) => {
   const { projectId, bugId } = req.params;
+  const io = req.app.get('io');
   const bug = await Bug.findOne({ _id: bugId, project: projectId });
   if (!bug) throw new AppError('Bug not found', 404);
 
-  const project = await Project.findById(projectId).select('organization');
+  const project = await Project.findById(projectId).select('organization name');
   const role = req.userOrgRole;
   const isOwner = role === 'owner';
   const isManager = role === 'manager';
@@ -143,6 +159,7 @@ const updateBug = asyncHandler(async (req, res) => {
   }
 
   const originalStatus = bug.status;
+  const originalAssignee = bug.assignedTo;
   Object.assign(bug, pickBugFields(req.body));
 
   if (bug.status !== originalStatus) {
@@ -165,6 +182,28 @@ const updateBug = asyncHandler(async (req, res) => {
   }
 
   await bug.save();
+
+  // Bug assignment notification — only when assignee changes and not self-assigned
+  if (bug.assignedTo && String(bug.assignedTo) !== String(originalAssignee) && String(bug.assignedTo) !== String(req.user.id)) {
+    // Avoid duplicate notifications for same bug+recipient
+    const existingNotif = await Notification.findOne({
+      recipient: bug.assignedTo,
+      type: 'bug_assigned',
+      'meta.bug': bug._id,
+      isRead: false,
+    });
+    if (!existingNotif) {
+      await createAndEmitNotification(io, {
+        recipient: bug.assignedTo,
+        actor: req.user.id,
+        type: 'bug_assigned',
+        message: `You were assigned bug "${bug.title}" in project ${project?.name || 'a project'}`,
+        link: `/app/projects/${projectId}`,
+        meta: { project: projectId, bug: bug._id, organization: project?.organization },
+      });
+    }
+  }
+
   res.status(200).json({ success: true, data: bug });
 });
 

@@ -19,7 +19,10 @@ const createAndEmitNotification = async (io, { recipient, actor, type, message, 
     });
 
     if (io) {
-      const populated = await notificationDoc.populate('actor', 'name avatar initials');
+      const populated = await notificationDoc
+        .populate('actor', 'name avatar initials')
+        .populate('meta.organization', 'name logo description')
+        .populate('meta.invite', 'role status expiresAt token');
       io.to(`user:${recipient}`).emit('notification', populated);
     }
 

@@ -6,8 +6,9 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { Users, Mail, AlertTriangle, UserPlus, Trash2, Shield } from 'lucide-react';
 
-import useOrg from '../../hooks/useOrg';
+import useOrg, { ROLE_LABELS } from '../../hooks/useOrg';
 import useAuth from '../../hooks/useAuth';
+import RoleBadge from '../../components/common/RoleBadge';
 import {
   fetchOrgDetails,
   inviteMember,
@@ -20,28 +21,11 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 const INVITE_ROLES = ['manager', 'teamlead', 'developer', 'tester'];
-const ROLE_LABELS = {
-  owner: { label: 'Owner', color: 'text-amber-400 bg-amber-400/10 border-amber-400/20' },
-  manager: { label: 'Manager', color: 'text-blue-400 bg-blue-400/10 border-blue-400/20' },
-  teamlead: { label: 'Team Lead', color: 'text-brand-400 bg-brand-400/10 border-brand-400/20' },
-  developer: { label: 'Developer', color: 'text-green-400 bg-green-400/10 border-green-400/20' },
-  tester: { label: 'Tester', color: 'text-purple-400 bg-purple-400/10 border-purple-400/20' },
-};
 
 const inviteSchema = z.object({
   email: z.string().email('Valid email required'),
   role: z.enum(['manager', 'teamlead', 'developer', 'tester']),
 });
-
-// ── Role badge ──────────────────────────────────────────────────
-function RoleBadge({ role }) {
-  const { label, color } = ROLE_LABELS[role] || { label: role, color: 'text-surface-400 bg-surface-700 border-surface-600' };
-  return (
-    <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border capitalize ${color}`}>
-      {label}
-    </span>
-  );
-}
 
 // ── Member row ──────────────────────────────────────────────────
 function MemberRow({ member, canManageMembers, currentUserId, orgId, onRemove, onRoleChange }) {
@@ -88,7 +72,7 @@ function MemberRow({ member, canManageMembers, currentUserId, orgId, onRemove, o
           >
             {INVITE_ROLES.map((r) => (
               <option key={r} value={r}>
-                {ROLE_LABELS[r].label}
+                {ROLE_LABELS[r]}
               </option>
             ))}
           </select>
@@ -111,8 +95,13 @@ function MemberRow({ member, canManageMembers, currentUserId, orgId, onRemove, o
   );
 }
 
-// ── Tabs ────────────────────────────────────────────────────────
-const TABS = ['Members', 'Invites', 'Danger Zone'];
+// ── Tabs (dynamically built based on role) ─────────────────────
+const buildTabs = (canInviteMembers, isOwner) => {
+  const tabs = ['Members'];
+  if (canInviteMembers) tabs.push('Invites');
+  if (isOwner) tabs.push('Danger Zone');
+  return tabs;
+};
 
 function TabButton({ active, onClick, label, badge }) {
   return (
@@ -140,11 +129,14 @@ export default function OrgSettingsPage() {
     activeOrg,
     userOrgRole,
     isOwner,
+    canManageMembers,
     canInviteMembers,
     isMembersLoading,
     pendingInvites,
+    getFriendlyPermissionMessage,
   } = useOrg();
   const [activeTab, setActiveTab] = useState('Members');
+  const TABS = buildTabs(canInviteMembers, isOwner);
   const [inviting, setInviting] = useState(false);
   const [deletingOrgConfirm, setDeletingOrgConfirm] = useState('');
   const [deletingOrg, setDeletingOrg] = useState(false);
@@ -182,7 +174,7 @@ export default function OrgSettingsPage() {
         dispatch(fetchOrgDetails(activeOrg._id));
       }
     } else {
-      toast.error(result.payload?.message || 'Invite failed');
+      toast.error(getFriendlyPermissionMessage(result.payload, 'You do not have permission to invite members.'));
     }
   };
 
@@ -190,19 +182,19 @@ export default function OrgSettingsPage() {
     if (!window.confirm('Remove this member from the organization?')) return;
     const result = await dispatch(removeMember({ orgId: activeOrg._id, userId }));
     if (removeMember.fulfilled.match(result)) toast.success('Member removed');
-    else toast.error(result.payload?.message || 'Failed to remove');
+    else toast.error(getFriendlyPermissionMessage(result.payload, 'You do not have permission to remove this member.'));
   };
 
   const handleRoleChange = async (userId, role) => {
     const result = await dispatch(updateMemberRole({ orgId: activeOrg._id, userId, role }));
     if (updateMemberRole.fulfilled.match(result)) toast.success('Role updated');
-    else toast.error(result.payload?.message || 'Failed to update role');
+    else toast.error(getFriendlyPermissionMessage(result.payload, 'You do not have permission to update member roles.'));
   };
 
   const handleRevoke = async (inviteId) => {
     const result = await dispatch(revokeInvite({ orgId: activeOrg._id, inviteId }));
     if (revokeInvite.fulfilled.match(result)) toast.success('Invite revoked');
-    else toast.error(result.payload?.message || 'Failed to revoke');
+    else toast.error(getFriendlyPermissionMessage(result.payload, 'You do not have permission to revoke this invite.'));
   };
 
   const handleDeleteOrg = async () => {
@@ -217,7 +209,7 @@ export default function OrgSettingsPage() {
       toast.success(result.payload.message || 'Organization deleted');
       navigate('/app');
     } else {
-      toast.error(result.payload?.message || 'Failed to delete');
+      toast.error(getFriendlyPermissionMessage(result.payload, 'Only the organization Owner can delete this organization.'));
     }
   };
 
@@ -315,7 +307,7 @@ export default function OrgSettingsPage() {
                   >
                     {INVITE_ROLES.map((r) => (
                       <option key={r} value={r}>
-                        {ROLE_LABELS[r].label}
+                        {ROLE_LABELS[r]}
                       </option>
                     ))}
                   </select>
@@ -378,8 +370,8 @@ export default function OrgSettingsPage() {
         </div>
       )}
 
-      {/* ── Danger Zone Tab ─────────────────────────────────── */}
-      {activeTab === 'Danger Zone' && (
+      {/* ── Danger Zone Tab (owner only) ───────────────────── */}
+      {isOwner && activeTab === 'Danger Zone' && (
         <div className="card border-red-500/30 animate-fade-in">
           <div className="flex items-center gap-2 mb-2">
             <AlertTriangle size={18} className="text-red-400" />

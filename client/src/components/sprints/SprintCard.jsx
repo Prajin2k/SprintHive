@@ -1,7 +1,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 
-const SprintCard = ({ sprint, onEdit, onDelete, canManage }) => {
+const SprintCard = ({ sprint, onEdit, onDelete, onStatusChange, canManage }) => {
   const { name, status, startDate, endDate, completedTasks, totalTasks } = sprint;
   
   const statusColors = {
@@ -24,6 +24,10 @@ const SprintCard = ({ sprint, onEdit, onDelete, canManage }) => {
         <span className={`badge ${statusColors[status] || 'badge-gray'}`}>{status}</span>
       </div>
 
+      {sprint.goal && (
+        <p className="text-xs text-surface-400 mb-3 line-clamp-2">{sprint.goal}</p>
+      )}
+
       <div className="mb-4">
         <div className="flex justify-between text-xs text-surface-300 mb-1">
           <span>Progress</span>
@@ -36,6 +40,28 @@ const SprintCard = ({ sprint, onEdit, onDelete, canManage }) => {
           {completedTasks} tasks · {totalTasks - completedTasks} remaining
         </p>
       </div>
+
+      {/* Status action buttons */}
+      {canManage && onStatusChange && status !== 'completed' && (
+        <div className="flex gap-2 mb-3">
+          {status === 'planned' && (
+            <button
+              onClick={() => onStatusChange('active')}
+              className="flex-1 text-xs py-1.5 px-2 rounded font-medium bg-green-500/10 text-green-400 hover:bg-green-500/20 transition-colors border border-green-500/20"
+            >
+              Start Sprint
+            </button>
+          )}
+          {status === 'active' && (
+            <button
+              onClick={() => onStatusChange('completed')}
+              className="flex-1 text-xs py-1.5 px-2 rounded font-medium bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 transition-colors border border-blue-500/20"
+            >
+              Complete Sprint
+            </button>
+          )}
+        </div>
+      )}
 
       {canManage && (
         <div className="flex gap-2 mt-4 pt-4 border-t border-surface-700">

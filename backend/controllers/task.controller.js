@@ -2,7 +2,9 @@ const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { Task } = require('../models/Task.model');
 const { Sprint } = require('../models/Sprint.model');
+const { Project } = require('../models/Project.model');
 const { Activity } = require('../models/Activity.model');
+const { Notification } = require('../models/Notification.model');
 const { recalculateProgress } = require('../services/progress.service');
 const { createAndEmitNotification } = require('../services/notification.service');
 const { getNextSequence } = require('../utils/counters');
@@ -41,6 +43,26 @@ const createTask = asyncHandler(async (req, res) => {
   const taskNumber = await getNextSequence(`task:${projectId}`);
   const fields = pickTaskFields(req.body);
 
+  // ── Validate assignee is a project member ─────────────────────
+  if (fields.assignedTo) {
+    const project = await Project.findById(projectId).select('members');
+    if (!project) throw new AppError('Project not found', 404);
+    const isMember = project.members.some(
+      (m) => m.toString() === fields.assignedTo.toString()
+    );
+    if (!isMember) {
+      throw new AppError('Assignee must be a member of this project', 400);
+    }
+  }
+
+  // ── Validate sprint belongs to this project ───────────────────
+  if (fields.sprint) {
+    const sprint = await Sprint.findOne({ _id: fields.sprint, project: projectId });
+    if (!sprint) {
+      throw new AppError('Invalid sprint for this project', 400);
+    }
+  }
+
   const task = await Task.create({
     ...fields,
     project: projectId,
@@ -61,14 +83,14 @@ const createTask = asyncHandler(async (req, res) => {
     description: `Task created: ${task.title}`,
   }).catch(() => {});
 
-  if (task.assignedTo) {
+  if (task.assignedTo && String(task.assignedTo) !== String(req.user.id)) {
     await createAndEmitNotification(io, {
       recipient: task.assignedTo,
       actor: req.user.id,
       type: 'task_assigned',
-      message: `You were assigned to task: ${task.title}`,
-      link: `/projects/${projectId}/tasks/${task._id}`,
-      meta: { project: projectId, task: task._id },
+      message: `You were assigned to "${task.title}" in project ${req.project?.name || 'a project'}`,
+      link: `/app/projects/${projectId}`,
+      meta: { project: projectId, task: task._id, organization: req.organization?._id },
     });
   }
 
@@ -119,6 +141,27 @@ const updateTask = asyncHandler(async (req, res) => {
     throw new AppError('Developers can only update their own assigned tasks', 403);
   }
 
+  // ── Validate assignee is a project member ─────────────────────
+  if (req.body.assignedTo !== undefined && req.body.assignedTo !== null && req.body.assignedTo !== '') {
+    const project = await Project.findById(projectId).select('members');
+    if (project) {
+      const isMember = project.members.some(
+        (m) => m.toString() === req.body.assignedTo.toString()
+      );
+      if (!isMember) {
+        throw new AppError('Assignee must be a member of this project', 400);
+      }
+    }
+  }
+
+  // ── Validate sprint belongs to this project ───────────────────
+  if (req.body.sprint !== undefined && req.body.sprint !== null && req.body.sprint !== '') {
+    const sprint = await Sprint.findOne({ _id: req.body.sprint, project: projectId });
+    if (!sprint) {
+      throw new AppError('Invalid sprint for this project', 400);
+    }
+  }
+
   const originalStatus = task.status;
   const originalAssignee = task.assignedTo;
   const previousSprint = task.sprint;
@@ -128,13 +171,18 @@ const updateTask = asyncHandler(async (req, res) => {
     if (req.body.actualTime !== undefined) task.actualTime = req.body.actualTime;
     if (req.body.position !== undefined) task.position = req.body.position;
   } else {
-    Object.assign(task, pickTaskFields(req.body));
+    const fields = pickTaskFields(req.body);
+    // Convert empty-string sprint to null (backlog)
+    if (fields.sprint === '') fields.sprint = null;
+    // Convert empty-string deadline to null
+    if (fields.deadline === '') fields.deadline = null;
+    Object.assign(task, fields);
   }
 
   if (task.status === 'completed' && originalStatus !== 'completed') {
     task.completedAt = new Date();
   } else if (task.status !== 'completed') {
-    task.completedAt = undefined;
+    task.completedAt = null;
   }
 
   await task.save();
@@ -154,14 +202,23 @@ const updateTask = asyncHandler(async (req, res) => {
   }
 
   if (task.assignedTo && String(task.assignedTo) !== String(originalAssignee)) {
-    await createAndEmitNotification(io, {
+    // Avoid duplicate notifications for same task+recipient
+    const existingNotif = await Notification.findOne({
       recipient: task.assignedTo,
-      actor: req.user.id,
       type: 'task_assigned',
-      message: `You were assigned to task: ${task.title}`,
-      link: `/projects/${projectId}/tasks/${task._id}`,
-      meta: { project: projectId, task: task._id },
+      'meta.task': task._id,
+      isRead: false,
     });
+    if (!existingNotif) {
+      await createAndEmitNotification(io, {
+        recipient: task.assignedTo,
+        actor: req.user.id,
+        type: 'task_assigned',
+        message: `You were assigned to "${task.title}" in project ${req.project?.name || 'a project'}`,
+        link: `/app/projects/${projectId}`,
+        meta: { project: projectId, task: task._id, organization: req.organization?._id },
+      });
+    }
   }
 
   if (
@@ -213,4 +270,74 @@ const bulkUpdateStatus = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: {} });
 });
 
-module.exports = { createTask, getTasks, getTask, updateTask, deleteTask, bulkUpdateStatus };
+/**
+ * GET /api/my-tasks?orgId=<orgId>
+ * Returns tasks assigned to the authenticated user across all projects
+ * in the specified organization. Supports filtering and pagination.
+ *
+ * RBAC: All org roles allowed — every member can view their own tasks.
+ * Security: Always uses req.user.id — never accepts a client-provided userId.
+ */
+const getMyTasks = asyncHandler(async (req, res) => {
+  const { orgId } = req.query;
+  if (!orgId) throw new AppError('orgId is required', 400);
+
+  // Org membership already verified by requireOrgRole middleware.
+  // Find projects in this org that the user belongs to.
+  const projects = await Project.find({
+    organization: orgId,
+    members: req.user.id,
+  }).select('_id name');
+
+  if (projects.length === 0) {
+    return res.status(200).json({
+      success: true,
+      data: [],
+      pagination: { page: 1, pages: 1, total: 0, limit: 50 },
+    });
+  }
+
+  const projectIds = projects.map((p) => p._id);
+
+  // Base filter — always scoped to user's assigned projects + assigned to this user
+  const filter = {
+    project: { $in: projectIds },
+    assignedTo: req.user.id,
+    isArchived: false,
+  };
+
+  // ── Optional filters ────────────────────────────────────────────
+  const { status, priority, sprint, overdue, page: rawPage, limit: rawLimit } = req.query;
+  if (status) filter.status = status;
+  if (priority) filter.priority = priority;
+  if (sprint) filter.sprint = sprint === 'null' ? null : sprint;
+  if (overdue === 'true') {
+    filter.deadline = { $lt: new Date() };
+    filter.status = { $ne: 'completed' };
+  }
+
+  // ── Pagination ──────────────────────────────────────────────────
+  const limit = Math.min(parseInt(rawLimit, 10) || 50, 100);
+  const page = Math.max(parseInt(rawPage, 10) || 1, 1);
+  const skip = (page - 1) * limit;
+
+  const [tasks, total] = await Promise.all([
+    Task.find(filter)
+      .populate('project', 'name')
+      .populate('sprint', 'name status')
+      .populate('assignedTo', 'name avatar initials')
+      .populate('createdBy', 'name')
+      .sort({ deadline: 1, priority: -1, createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Task.countDocuments(filter),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    data: tasks,
+    pagination: { page, pages: Math.ceil(total / limit) || 1, total, limit },
+  });
+});
+
+module.exports = { createTask, getTasks, getTask, updateTask, deleteTask, bulkUpdateStatus, getMyTasks };

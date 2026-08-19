@@ -4,6 +4,7 @@
  */
 
 const { Organization } = require('../models/Organization.model');
+const { OrganizationMember } = require('../models/OrganizationMember.model');
 const User = require('../models/User.model');
 const { Project } = require('../models/Project.model');
 const { Notification } = require('../models/Notification.model');
@@ -13,6 +14,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { generateRandomToken, hashToken, tokenExpiry } = require('../utils/tokenUtils');
 const emailService = require('../services/email.service');
+const { createAndEmitNotification } = require('../services/notification.service');
 
 // ── Helpers ────────────────────────────────────────────────────
 
@@ -37,6 +39,66 @@ const getUserRole = (org, userId) => {
   return m?.role || null;
 };
 
+const syncOrganizationMemberRecord = async ({ organizationId, userId, role, invitedBy = null, status = 'active' }) => {
+  if (!organizationId || !userId) return;
+
+  await OrganizationMember.findOneAndUpdate(
+    { organization: organizationId, user: userId },
+    {
+      organization: organizationId,
+      user: userId,
+      role,
+      invitedBy,
+      status,
+      joinedAt: new Date(),
+    },
+    {
+      upsert: true,
+      new: true,
+      setDefaultsOnInsert: true,
+    }
+  );
+};
+
+const setOrganizationMemberInactive = async ({ organizationId, userId }) => {
+  if (!organizationId || !userId) return;
+
+  await OrganizationMember.findOneAndUpdate(
+    { organization: organizationId, user: userId },
+    { status: 'removed' },
+    { new: true }
+  );
+};
+
+const syncOrganizationRoleInMemberList = async (org, userId, role, invitedBy = null) => {
+  if (!org) return;
+
+  const memberExists = org.members.some((m) => m.user.toString() === userId.toString());
+  if (memberExists) {
+    org.members = org.members.map((m) =>
+      m.user.toString() === userId.toString()
+        ? { ...m, role, invitedBy: invitedBy || m.invitedBy || null, joinedAt: m.joinedAt || new Date() }
+        : m
+    );
+    return;
+  }
+
+  org.members.push({ user: userId, role, invitedBy: invitedBy || null, joinedAt: new Date() });
+};
+
+const ensureOrganizationMembership = async ({ organizationId, userId, role, invitedBy = null, status = 'active' }) => {
+  if (!organizationId || !userId) return false;
+
+  const org = await Organization.findById(organizationId);
+  if (!org) return false;
+
+  await syncOrganizationRoleInMemberList(org, userId, role, invitedBy);
+  await org.save();
+  await syncOrganizationMemberRecord({ organizationId, userId, role, invitedBy, status });
+
+  return true;
+};
+
 // ─────────────────────────────────────────────────────────────────
 // 1. CREATE ORGANIZATION
 // ─────────────────────────────────────────────────────────────────
@@ -54,16 +116,14 @@ exports.createOrganization = asyncHandler(async (req, res) => {
 
   // Persist membership in OrganizationMember collection for scalable RBAC
   try {
-    const { OrganizationMember } = require('../models/OrganizationMember.model');
-    await OrganizationMember.create({
-      organization: org._id,
-      user: userId,
+    await syncOrganizationMemberRecord({
+      organizationId: org._id,
+      userId,
       role: 'owner',
+      invitedBy: userId,
       status: 'active',
-      joinedAt: new Date(),
     });
   } catch (err) {
-    // non-fatal — fallback is org.members embedded document
     console.error('Failed to create OrganizationMember record:', err.message);
   }
 
@@ -89,17 +149,20 @@ exports.createOrganization = asyncHandler(async (req, res) => {
 exports.getMyOrganizations = asyncHandler(async (req, res) => {
   const userId = req.user.id;
 
-  console.log("========== GET MY ORGANIZATIONS ==========");
-  console.log("Logged in user ID:", userId);
+  const memberOrgIds = await OrganizationMember.find({
+    user: userId,
+    status: { $ne: 'removed' },
+  }).distinct('organization');
 
   const orgs = await Organization.find({
-    'members.user': userId,
+    $or: [
+      { 'members.user': userId },
+      { _id: { $in: memberOrgIds } },
+    ],
     isActive: true,
   })
     .populate('owner', 'name email avatar')
     .sort({ createdAt: -1 });
-
-  console.log("Organizations found:", orgs);
 
   const result = orgs.map((org) => sanitizeOrg(org, getUserRole(org, userId)));
 
@@ -147,64 +210,28 @@ exports.inviteMember = asyncHandler(async (req, res) => {
 
   const normalizedEmail = email.toLowerCase().trim();
 
-  // ── CASE A: Existing user ────────────────────────────────────
+  // 1. Check if user is ALREADY a member of this organization
   const existingUser = await User.findOne({ email: normalizedEmail, isActive: true });
-
   if (existingUser) {
-    // Already a member?
-    const isMember = org.members.some(
-      (m) => m.user.toString() === existingUser._id.toString()
-    );
-    if (isMember) {
+    const existingMemberDoc = await OrganizationMember.findOne({
+      organization: org._id,
+      user: existingUser._id,
+      status: { $ne: 'removed' },
+    });
+
+    if (existingMemberDoc || org.members.some((m) => m.user.toString() === existingUser._id.toString())) {
       throw new AppError('This user is already a member of this organization.', 409);
     }
-
-    // Add to org
-    org.members.push({ user: existingUser._id, role, joinedAt: new Date() });
-    await org.save();
-
-    // Create in-app notification
-    const inviter = await User.findById(inviterId).select('name');
-    await Notification.create({
-      recipient: existingUser._id,
-      actor: inviterId,
-      type: 'member_invited',
-      message: `${inviter?.name || 'Someone'} added you to "${org.name}" as ${role}`,
-      link: `/app`,
-      meta: { organization: org._id },
-    }).catch(() => {});
-
-    // Log activity
-    await Activity.create({
-      organization: org._id,
-      user: inviterId,
-      action: 'member.invited',
-      description: `Added ${existingUser.name} as ${role}`,
-      entity: { type: 'Member', id: existingUser._id, title: existingUser.name },
-    }).catch(() => {});
-
-    return res.status(200).json({
-      success: true,
-      message: `${existingUser.name} has been added to ${org.name} as ${role}.`,
-      addedUser: {
-        _id: existingUser._id,
-        name: existingUser.name,
-        email: existingUser.email,
-        avatar: existingUser.avatar,
-        role,
-      },
-    });
   }
 
-  // ── CASE B: New user — create invite record ──────────────────
-
-  // Already has a pending invite?
+  // 2. Prevent duplicate pending invites
   const existingInvite = await Invite.findOne({
     email: normalizedEmail,
     organization: org._id,
     status: 'pending',
     expiresAt: { $gt: new Date() },
   });
+
   if (existingInvite) {
     throw new AppError(
       'An invitation has already been sent to this email address. It expires in 7 days.',
@@ -224,18 +251,37 @@ exports.inviteMember = asyncHandler(async (req, res) => {
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  // Send invite email
   const inviter = await User.findById(inviterId).select('name');
-  try {
-    await emailService.sendOrgInviteEmail({
-      to: normalizedEmail,
-      orgName: org.name,
-      role,
-      inviterName: inviter?.name || 'A team member',
-      token: rawToken,
+
+  // If user already has an account, create an in-app notification immediately
+  if (existingUser) {
+    const io = req.app.get('io');
+    await createAndEmitNotification(io, {
+      recipient: existingUser._id,
+      actor: inviterId,
+      type: 'member_invited',
+      message: `${inviter?.name || 'Someone'} invited you to join "${org.name}" as ${role}`,
+      link: '/app',
+      meta: {
+        organization: org._id,
+        invite: invite._id,
+        role,
+        token: rawToken,
+      },
     });
-  } catch (emailErr) {
-    console.error('⚠️ Invite email failed:', emailErr.message);
+  } else {
+    // Send invite email to new user
+    try {
+      await emailService.sendOrgInviteEmail({
+        to: normalizedEmail,
+        orgName: org.name,
+        role,
+        inviterName: inviter?.name || 'A team member',
+        token: rawToken,
+      });
+    } catch (emailErr) {
+      console.error('⚠️ Invite email failed:', emailErr.message);
+    }
   }
 
   // Log activity
@@ -250,30 +296,49 @@ exports.inviteMember = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     message: `Invitation sent to ${normalizedEmail}. It expires in 7 days.`,
+    invite: {
+      _id: invite._id,
+      email: normalizedEmail,
+      role,
+      status: 'pending',
+    },
   });
 });
 
 // ─────────────────────────────────────────────────────────────────
-// 5. ACCEPT INVITE (called after user registers/logs in)
+// 5. ACCEPT INVITE (called when user accepts in UI or via token)
 // ─────────────────────────────────────────────────────────────────
 exports.acceptInvite = asyncHandler(async (req, res) => {
-  const { token } = req.params;
+  const targetIdentifier = req.params.inviteId || req.params.token;
   const userId = req.user.id;
 
-  const hashedToken = hashToken(token);
-  const invite = await Invite.findOne({
-    token: hashedToken,
-    status: 'pending',
-    expiresAt: { $gt: new Date() },
-  }).populate('organization', 'name members isActive');
+  const user = await User.findById(userId).select('email name');
+  if (!user) throw new AppError('User not found.', 404);
+
+  const mongoose = require('mongoose');
+  let invite;
+  if (mongoose.Types.ObjectId.isValid(targetIdentifier)) {
+    invite = await Invite.findOne({
+      _id: targetIdentifier,
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+    }).populate('organization', 'name members isActive');
+  }
+
+  if (!invite && targetIdentifier) {
+    const hashedToken = hashToken(targetIdentifier);
+    invite = await Invite.findOne({
+      token: hashedToken,
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+    }).populate('organization', 'name members isActive');
+  }
 
   if (!invite) {
     throw new AppError('Invite link is invalid or has expired.', 400);
   }
 
-  // Verify logged-in user's email matches the invite
-  const user = await User.findById(userId).select('email name');
-  if (user.email !== invite.email) {
+  if (user.email.toLowerCase() !== invite.email.toLowerCase()) {
     throw new AppError(
       `This invite was sent to ${invite.email}. Please log in with that email to accept.`,
       403
@@ -281,48 +346,102 @@ exports.acceptInvite = asyncHandler(async (req, res) => {
   }
 
   const org = invite.organization;
-
   if (!org || !org.isActive) {
+    throw new AppError('The organization no longer exists or has been deactivated.', 404);
+  }
+
+  const orgDocument = await Organization.findById(org._id);
+  if (!orgDocument) {
     throw new AppError('The organization no longer exists.', 404);
   }
 
-  // Already a member?
-  const isMember = org.members.some((m) => m.user.toString() === userId.toString());
-  if (isMember) {
-    invite.status = 'accepted';
-    invite.acceptedAt = new Date();
-    await invite.save();
-    return res.status(200).json({
-      success: true,
-      message: "You're already a member of this organization.",
-      organization: { _id: org._id, name: org.name },
-    });
-  }
-
-  // Add to org
-  await Organization.findByIdAndUpdate(org._id, {
-    $push: { members: { user: userId, role: invite.role, joinedAt: new Date() } },
+  // Synchronize Organization.members and OrganizationMember
+  await syncOrganizationRoleInMemberList(orgDocument, userId, invite.role, invite.invitedBy);
+  await orgDocument.save();
+  await syncOrganizationMemberRecord({
+    organizationId: org._id,
+    userId,
+    role: invite.role,
+    invitedBy: invite.invitedBy,
+    status: 'active',
   });
 
-  // Mark invite accepted
+  // Update Invite status = accepted
   invite.status = 'accepted';
   invite.acceptedAt = new Date();
   await invite.save();
 
-  // Notification from the system
-  await Notification.create({
+  // Remove the invitation notification
+  await Notification.deleteMany({
+    recipient: userId,
+    'meta.invite': invite._id,
+  }).catch(() => {});
+
+  // Create welcome notification
+  const io = req.app.get('io');
+  await createAndEmitNotification(io, {
     recipient: userId,
     actor: invite.invitedBy,
     type: 'member_joined',
     message: `You joined "${org.name}" as ${invite.role}`,
     link: `/app`,
     meta: { organization: org._id },
-  }).catch(() => {});
+  });
 
   res.status(200).json({
     success: true,
     message: `Welcome to ${org.name}! You joined as ${invite.role}.`,
     organization: { _id: org._id, name: org.name, role: invite.role },
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────
+// 5B. DECLINE INVITE
+// ─────────────────────────────────────────────────────────────────
+exports.declineInvite = asyncHandler(async (req, res) => {
+  const targetIdentifier = req.params.inviteId || req.params.token;
+  const userId = req.user.id;
+
+  const user = await User.findById(userId).select('email');
+  if (!user) throw new AppError('User not found.', 404);
+
+  const mongoose = require('mongoose');
+  let invite;
+  if (mongoose.Types.ObjectId.isValid(targetIdentifier)) {
+    invite = await Invite.findOne({
+      _id: targetIdentifier,
+      status: 'pending',
+    });
+  }
+
+  if (!invite && targetIdentifier) {
+    const hashedToken = hashToken(targetIdentifier);
+    invite = await Invite.findOne({
+      token: hashedToken,
+      status: 'pending',
+    });
+  }
+
+  if (!invite) {
+    throw new AppError('Invite not found or already processed.', 404);
+  }
+
+  if (user.email.toLowerCase() !== invite.email.toLowerCase()) {
+    throw new AppError('You can only decline invitations sent to your email address.', 403);
+  }
+
+  invite.status = 'declined';
+  await invite.save();
+
+  // Remove the in-app notification
+  await Notification.deleteMany({
+    recipient: userId,
+    'meta.invite': invite._id,
+  }).catch(() => {});
+
+  res.status(200).json({
+    success: true,
+    message: 'Invitation declined.',
   });
 });
 
@@ -378,19 +497,20 @@ exports.removeMember = asyncHandler(async (req, res) => {
     throw new AppError('User is not a member of this organization.', 404);
   }
 
-  const removedMember = org.members[memberIndex];
-
   org.members.splice(memberIndex, 1);
   await org.save();
+  await setOrganizationMemberInactive({ organizationId: org._id, userId });
 
   // Notify the removed user
-  await Notification.create({
+  const io = req.app.get('io');
+  await createAndEmitNotification(io, {
     recipient: userId,
     actor: requesterId,
     type: 'member_removed',
     message: `You were removed from "${org.name}"`,
+    link: '',
     meta: { organization: org._id },
-  }).catch(() => {});
+  });
 
   await Activity.create({
     organization: org._id,
@@ -435,14 +555,21 @@ exports.updateMemberRole = asyncHandler(async (req, res) => {
   const previousRole = member.role;
   member.role = role;
   await org.save();
+  await OrganizationMember.findOneAndUpdate(
+    { organization: org._id, user: userId },
+    { role, status: 'active', joinedAt: member.joinedAt || new Date() },
+    { new: true }
+  );
 
-  await Notification.create({
+  const io = req.app.get('io');
+  await createAndEmitNotification(io, {
     recipient: userId,
     actor: req.user.id,
     type: 'member_role_changed',
     message: `Your role in "${org.name}" was changed to ${role}`,
-    meta: { organization: org._id },
-  }).catch(() => {});
+    link: '',
+    meta: { organization: org._id, role },
+  });
 
   await Activity.create({
     organization: org._id,
@@ -479,6 +606,10 @@ exports.deleteOrganization = asyncHandler(async (req, res) => {
 
   // Soft delete the org
   await Organization.findByIdAndUpdate(orgId, { isActive: false });
+  await OrganizationMember.updateMany(
+    { organization: orgId },
+    { $set: { status: 'removed' } }
+  ).catch(() => {});
 
   // Cascade: archive all projects under this org
   const { modifiedCount } = await Project.updateMany(
@@ -492,15 +623,17 @@ exports.deleteOrganization = asyncHandler(async (req, res) => {
     .map((m) => m.user);
 
   if (memberIds.length > 0) {
-    await Notification.insertMany(
-      memberIds.map((uid) => ({
+    const io = req.app.get('io');
+    for (const uid of memberIds) {
+      await createAndEmitNotification(io, {
         recipient: uid,
         actor: req.user.id,
         type: 'member_removed',
         message: `The organization "${org.name}" was deleted by its owner`,
+        link: '',
         meta: { organization: orgId },
-      }))
-    ).catch(() => {});
+      });
+    }
   }
 
   res.status(200).json({
@@ -529,14 +662,20 @@ exports.getPendingInvites = asyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────────────────────────
 // 11. REVOKE PENDING INVITE
 // ─────────────────────────────────────────────────────────────────
-exports.revokeInvite = asyncHandler(async (req, res) => {
-  const { orgId, inviteId } = req.params;
+  exports.revokeInvite = asyncHandler(async (req, res) => {
+    const { orgId, inviteId } = req.params;
 
-  const invite = await Invite.findOne({ _id: inviteId, organization: orgId, status: 'pending' });
-  if (!invite) throw new AppError('Invite not found or already processed.', 404);
+    const invite = await Invite.findOne({ _id: inviteId, organization: orgId, status: 'pending' });
+    if (!invite) throw new AppError('Invite not found or already processed.', 404);
 
-  invite.status = 'revoked';
-  await invite.save();
+    invite.status = 'revoked';
+    await invite.save();
 
-  res.status(200).json({ success: true, message: 'Invite revoked.' });
-});
+    // Clean up any pending invitation notifications for this invite
+    await Notification.deleteMany({
+      'meta.invite': invite._id,
+      type: 'member_invited',
+    }).catch(() => {});
+
+    res.status(200).json({ success: true, message: 'Invite revoked.' });
+  });

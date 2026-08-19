@@ -5,18 +5,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
-import { Crown, BriefcaseBusiness, Users, Code2, ShieldCheck, HelpCircle, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import logoIcon from '../../assets/logo_icon.png';
 
 import useAuth from '../../hooks/useAuth';
 import useOrg from '../../hooks/useOrg';
+import RoleBadge from '../../components/common/RoleBadge';
 import {
   updateProfile,
   uploadAvatar,
   changePassword,
   logoutUser,
 } from '../../store/slices/authSlice';
-import { clearOrgState } from '../../store/slices/orgSlice';
 
 // ── Validation schemas ──────────────────────────────────────────
 const profileSchema = z.object({
@@ -46,173 +46,27 @@ const passwordSchema = z
     path: ['newPassword'],
   });
 
-// ── Role meta map ───────────────────────────────────────────────
-const ROLE_META = {
-  owner: {
-    label: 'Owner',
-    Icon: Crown,
-    description: 'You have full administrative control over this organization.',
-    badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-    iconClass: 'text-purple-400',
-    glowColor: 'rgba(168,85,247,0.12)',
-  },
-  manager: {
-    label: 'Manager',
-    Icon: BriefcaseBusiness,
-    description: 'You can manage projects and organization members.',
-    badgeClass: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
-    iconClass: 'text-blue-400',
-    glowColor: 'rgba(59,130,246,0.10)',
-  },
-  teamlead: {
-    label: 'Team Lead',
-    Icon: Users,
-    description: 'You coordinate projects, sprints and team tasks.',
-    badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
-    iconClass: 'text-indigo-400',
-    glowColor: 'rgba(99,102,241,0.10)',
-  },
-  developer: {
-    label: 'Developer',
-    Icon: Code2,
-    description: 'You can work on assigned projects, tasks and report bugs.',
-    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    iconClass: 'text-emerald-400',
-    glowColor: 'rgba(16,185,129,0.10)',
-  },
-  tester: {
-    label: 'Tester',
-    Icon: ShieldCheck,
-    description: 'You can verify bugs and help maintain software quality.',
-    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    iconClass: 'text-amber-400',
-    glowColor: 'rgba(245,158,11,0.10)',
-  },
-};
-
-const UNKNOWN_META = {
-  label: 'Unknown',
-  Icon: HelpCircle,
-  description: 'Your role in this organization could not be determined.',
-  badgeClass: 'bg-surface-600/60 text-surface-300 border-surface-500/50',
-  iconClass: 'text-surface-400',
-  glowColor: 'rgba(100,116,139,0.06)',
-};
-
-// ── All known permissions (display order) ───────────────────────
-const ALL_PERMISSIONS = [
-  'Manage Organization',
-  'Invite Members',
-  'Change Member Roles',
-  'Create Projects',
-  'Edit Projects',
-  'Delete Projects',
-  'Manage Sprints',
-  'Create Sprints',
-  'Manage Tasks',
-  'Create Tasks',
-  'Assign Tasks',
-  'Update Assigned Tasks',
-  'Assign Bugs',
-  'Report Bugs',
-  'Verify Bugs',
-  'Upload Files',
-  'Comment',
-  'View Projects',
-  'View Tasks',
-  'View Analytics',
-];
-
-// Permissions each role is granted
-const ROLE_PERMISSIONS = {
-  owner: new Set([
-    'Manage Organization',
-    'Invite Members',
-    'Change Member Roles',
-    'Create Projects',
-    'Edit Projects',
-    'Delete Projects',
-    'Manage Sprints',
-    'Create Sprints',
-    'Manage Tasks',
-    'Create Tasks',
-    'Assign Tasks',
-    'Update Assigned Tasks',
-    'Assign Bugs',
-    'Report Bugs',
-    'Verify Bugs',
-    'Upload Files',
-    'Comment',
-    'View Projects',
-    'View Tasks',
-    'View Analytics',
-  ]),
-  manager: new Set([
-    'Invite Members',
-    'Create Projects',
-    'Edit Projects',
-    'Manage Sprints',
-    'Create Sprints',
-    'Manage Tasks',
-    'Create Tasks',
-    'Assign Tasks',
-    'Update Assigned Tasks',
-    'Assign Bugs',
-    'Report Bugs',
-    'Verify Bugs',
-    'Upload Files',
-    'Comment',
-    'View Projects',
-    'View Tasks',
-    'View Analytics',
-  ]),
-  teamlead: new Set([
-    'Create Projects',
-    'Edit Projects',
-    'Create Sprints',
-    'Manage Tasks',
-    'Create Tasks',
-    'Assign Tasks',
-    'Update Assigned Tasks',
-    'Report Bugs',
-    'Upload Files',
-    'Comment',
-    'View Projects',
-    'View Tasks',
-    'View Analytics',
-  ]),
-  developer: new Set([
-    'Update Assigned Tasks',
-    'Report Bugs',
-    'Upload Files',
-    'Comment',
-    'View Projects',
-    'View Tasks',
-  ]),
-  tester: new Set([
-    'Verify Bugs',
-    'Comment',
-    'View Projects',
-    'View Tasks',
-  ]),
-};
-
 // ── OrgRoleCard ─────────────────────────────────────────────────
 function OrgRoleCard({ role, orgName }) {
-  const roleKey = role?.toLowerCase();
-  const meta = (roleKey && ROLE_META[roleKey]) || UNKNOWN_META;
-  const { Icon, label, description, badgeClass, iconClass, glowColor } = meta;
+  const roleKey = String(role || '').toLowerCase();
+  const descriptionMap = {
+    owner: 'You have full administrative control over this organization.',
+    manager: 'You can manage projects and organization members.',
+    teamlead: 'You coordinate projects, sprints and team tasks.',
+    developer: 'You can work on assigned projects, tasks and report bugs.',
+    tester: 'You can verify bugs and help maintain software quality.',
+  };
+  const description = descriptionMap[roleKey] || 'Your role in this organization could not be determined.';
 
   return (
     <div
       className="mt-6 rounded-2xl border border-surface-600/60 p-6 transition-all duration-200 hover:border-surface-500/80 hover:-translate-y-0.5 hover:shadow-card"
       style={{
         background: 'linear-gradient(135deg, rgba(30,41,59,0.72) 0%, rgba(15,23,42,0.55) 100%)',
-        boxShadow: `0 0 0 1px rgba(255,255,255,0.04), 0 6px 28px ${glowColor}`,
+        boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 6px 28px rgba(59,130,246,0.08)',
         backdropFilter: 'blur(12px)',
       }}
     >
-      {/* Section label + org name */}
       <div className="flex items-center justify-between mb-5">
         <p className="text-xs font-semibold uppercase tracking-widest text-surface-400">
           Organization Role
@@ -227,26 +81,11 @@ function OrgRoleCard({ role, orgName }) {
         )}
       </div>
 
-      {/* Icon + badge + description */}
       <div className="flex items-start gap-4">
-        {/* Icon bubble */}
-        <div
-          className={`flex-shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center border ${badgeClass}`}
-          style={{ background: glowColor }}
-        >
-          <Icon size={22} className={iconClass} />
-        </div>
-
         <div className="flex-1 min-w-0">
-          {/* Role pill badge */}
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold border mb-2.5 ${badgeClass}`}
-          >
-            <Icon size={13} />
-            {label}
-          </span>
-
-          {/* Role description */}
+          <div className="mb-2.5">
+            <RoleBadge role={role} className="text-xs" />
+          </div>
           <p className="text-surface-300 text-sm leading-relaxed">
             {description}
           </p>
@@ -258,13 +97,11 @@ function OrgRoleCard({ role, orgName }) {
 
 // ── PermissionsCard ──────────────────────────────────────────────
 function PermissionsCard({ role }) {
-  const roleKey = role?.toLowerCase();
-  const granted = (roleKey && ROLE_PERMISSIONS[roleKey]) || new Set();
-  const hasRole = roleKey && ROLE_META[roleKey];
-
-  // Partition permissions into granted / denied
-  const grantedList = ALL_PERMISSIONS.filter((p) => granted.has(p));
-  const deniedList  = ALL_PERMISSIONS.filter((p) => !granted.has(p));
+  const { allowed, restricted, label } = useOrg().getRolePermissionSummary?.(role) || {
+    allowed: [],
+    restricted: [],
+    label: 'Unknown',
+  };
 
   return (
     <div
@@ -275,55 +112,50 @@ function PermissionsCard({ role }) {
         backdropFilter: 'blur(12px)',
       }}
     >
-      {/* Header */}
       <div className="flex items-center gap-2 mb-5">
         <p className="text-xs font-semibold uppercase tracking-widest text-surface-400">
-          Your Permissions
+          Role & Permissions
         </p>
-        {hasRole && (
+        {label && label !== 'Unknown' && (
           <span className="text-xs text-surface-500">
-            · {grantedList.length} of {ALL_PERMISSIONS.length} granted
+            · {label}
           </span>
         )}
       </div>
 
-      {!hasRole ? (
-        <p className="text-surface-400 text-sm">
-          Permissions cannot be displayed for an unknown role.
-        </p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0">
-          {/* Granted */}
-          {grantedList.map((perm) => (
-            <div
-              key={perm}
-              className="flex items-center gap-2.5 py-2 border-b border-surface-700/50 last:border-0"
-            >
-              <CheckCircle2
-                size={15}
-                className="flex-shrink-0 text-emerald-400"
-                strokeWidth={2.2}
-              />
-              <span className="text-sm text-white/90 font-medium">{perm}</span>
-            </div>
-          ))}
-
-          {/* Denied */}
-          {deniedList.map((perm) => (
-            <div
-              key={perm}
-              className="flex items-center gap-2.5 py-2 border-b border-surface-700/40 last:border-0 opacity-40"
-            >
-              <XCircle
-                size={15}
-                className="flex-shrink-0 text-surface-400"
-                strokeWidth={2}
-              />
-              <span className="text-sm text-surface-400 line-through">{perm}</span>
-            </div>
-          ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300 mb-3">
+            Allowed Actions
+          </p>
+          {allowed.length === 0 ? (
+            <p className="text-sm text-surface-400">None</p>
+          ) : (
+            allowed.map((perm) => (
+              <div key={perm} className="flex items-center gap-2.5 py-2 border-b border-surface-700/50 last:border-0">
+                <CheckCircle2 size={15} className="flex-shrink-0 text-emerald-400" strokeWidth={2.2} />
+                <span className="text-sm text-white/90 font-medium">{perm}</span>
+              </div>
+            ))
+          )}
         </div>
-      )}
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-red-300 mb-3">
+            Restricted Actions
+          </p>
+          {restricted.length === 0 ? (
+            <p className="text-sm text-surface-400">None</p>
+          ) : (
+            restricted.map((perm) => (
+              <div key={perm} className="flex items-center gap-2.5 py-2 border-b border-surface-700/40 last:border-0 opacity-80">
+                <XCircle size={15} className="flex-shrink-0 text-red-400" strokeWidth={2} />
+                <span className="text-sm text-surface-300">{perm}</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -657,7 +489,6 @@ export default function ProfilePage() {
 
   const handleLogout = async () => {
     await dispatch(logoutUser());
-    dispatch(clearOrgState());
     navigate('/login');
   };
 

@@ -1,0 +1,1 @@
+Express 4 with CORS/Helmet/rate-limiting; Mongoose 8 for MongoDB; JSON Web Tokens (bcryptjs for password hashing); Socket.io 4 for real-time collaboration; Multer + Cloudinary for file uploads; Nodemailer + PDFKit for email/report generation; node-cron for scheduled reminders; dotenv for configuration.

@@ -3,15 +3,9 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import useOrg from '../../hooks/useOrg';
+import RoleBadge from '../common/RoleBadge';
 import { switchActiveOrg } from '../../store/slices/orgSlice';
-
-const ROLE_COLORS = {
-  owner: 'text-amber-400',
-  manager: 'text-blue-400',
-  teamlead: 'text-purple-400',
-  developer: 'text-green-400',
-  tester: 'text-pink-400',
-};
+import { fetchProjects } from '../../store/slices/projectSlice';
 
 function OrgAvatar({ org, size = 'sm' }) {
   const dim = size === 'sm' ? 'w-7 h-7 text-xs' : 'w-9 h-9 text-sm';
@@ -35,7 +29,7 @@ function OrgAvatar({ org, size = 'sm' }) {
 export default function OrgSwitcher() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { myOrgs, activeOrg, userOrgRole, isLoading, hasOrgs } = useOrg();
+  const { myOrgs, activeOrg, userOrgRole, isLoading, hasOrgs, hasFetchedOnce } = useOrg();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -52,12 +46,13 @@ export default function OrgSwitcher() {
 
   const handleSwitch = (org) => {
     dispatch(switchActiveOrg(org));
+    dispatch(fetchProjects(org._id));
     setIsOpen(false);
   };
 
-  // If orgs are still loading, show a neutral disabled control to avoid accidental navigation
+  // If orgs are still loading or not yet fetched, show a neutral disabled control to avoid accidental navigation
   if (!activeOrg) {
-    if (isLoading) {
+    if (!hasFetchedOnce || isLoading) {
       return (
         <button
           disabled
@@ -69,7 +64,7 @@ export default function OrgSwitcher() {
       );
     }
 
-    // When loading finished and user has no orgs, show create button
+    // When fetching finished and user has no orgs, show create button
     if (!hasOrgs) {
       return (
         <button
@@ -105,9 +100,11 @@ export default function OrgSwitcher() {
         <OrgAvatar org={activeOrg} />
         <div className="flex-1 min-w-0 text-left">
           <p className="text-sm font-semibold text-white truncate">{activeOrg.name}</p>
-          <p className={`text-[10px] capitalize truncate ${ROLE_COLORS[userOrgRole] || 'text-slate-500'}`}>
-            {userOrgRole}
-          </p>
+          {userOrgRole ? (
+            <RoleBadge role={userOrgRole} className="mt-0.5 text-[10px] px-2 py-0.5" />
+          ) : (
+            <p className="text-[10px] text-slate-500 capitalize">—</p>
+          )}
         </div>
         <span className={`text-slate-500 text-xs transition-transform duration-200 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}>
           ▾
@@ -132,9 +129,11 @@ export default function OrgSwitcher() {
                 <OrgAvatar org={org} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{org.name}</p>
-                  <p className={`text-[10px] capitalize ${ROLE_COLORS[org.userRole] || 'text-slate-500'}`}>
-                    {org.userRole}
-                  </p>
+                  {org.userRole ? (
+                    <RoleBadge role={org.userRole} className="mt-0.5 text-[10px] px-2 py-0.5" />
+                  ) : (
+                    <p className="text-[10px] text-slate-500 capitalize">—</p>
+                  )}
                 </div>
                 {org._id === activeOrg._id && (
                   <span className="text-brand-400 text-sm flex-shrink-0">✓</span>

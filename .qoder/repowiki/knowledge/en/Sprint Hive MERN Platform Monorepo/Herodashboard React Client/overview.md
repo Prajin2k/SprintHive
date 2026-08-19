@@ -1,0 +1,1 @@
+React/Vite frontend that renders the Herodashboard workspace UI, wiring pages, components, Redux slices, and services into a single authenticated application.

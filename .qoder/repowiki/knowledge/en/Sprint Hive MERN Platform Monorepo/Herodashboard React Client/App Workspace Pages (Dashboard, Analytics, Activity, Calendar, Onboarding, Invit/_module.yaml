@@ -1,0 +1,13 @@
+schema_version: 1
+module_path: client/analytics_activity_dashboard
+title: App Workspace Pages (Dashboard, Analytics, Activity, Calendar, Onboarding, Invite Acceptance)
+scope:
+    - client/src/pages/app/AnalyticsPage.jsx
+    - client/src/pages/app/ActivityPage.jsx
+    - client/src/pages/app/DashboardPage.jsx
+    - client/src/pages/app/CalendarPage.jsx
+    - client/src/pages/app/OnboardingPage.jsx
+    - client/src/pages/app/AcceptInvitePage.jsx
+source_files: []
+depends_on: []
+related_to: []

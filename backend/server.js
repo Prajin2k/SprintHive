@@ -118,6 +118,7 @@ app.use('/api/notifications', require('./routes/notification.routes'));
 app.use('/api/analytics', require('./routes/analytics.routes'));
 app.use('/api/search', require('./routes/search.routes'));
 app.use('/api/activities', require('./routes/activity.routes'));
+app.use('/api/my-tasks', require('./routes/myTask.routes'));
 
 // ──────────────────────────────────────────────
 // Cron Jobs
@@ -147,7 +148,7 @@ cron.schedule('0 8 * * *', async () => {
           actor: task.createdBy || null,
           type: 'deadline_approaching',
           message: `Reminder: Task "${task.title}" is due tomorrow!`,
-          link: `/projects/${task.project}/tasks/${task._id}`,
+          link: `/app/projects/${task.project}`,
           meta: { project: task.project, task: task._id },
         });
       } catch (itemErr) {

@@ -68,6 +68,9 @@ const notificationSchema = new mongoose.Schema(
       bug: { type: mongoose.Schema.Types.ObjectId, ref: 'Bug' },
       sprint: { type: mongoose.Schema.Types.ObjectId, ref: 'Sprint' },
       comment: { type: mongoose.Schema.Types.ObjectId, ref: 'Comment' },
+      invite: { type: mongoose.Schema.Types.ObjectId, ref: 'Invite' },
+      role: { type: String },
+      token: { type: String },
     },
   },
   {

@@ -51,6 +51,11 @@ router.get('/invites/:token', orgController.getInviteInfo);
 
 // Accept invite (authenticated — must be logged in with matching email)
 router.post('/invites/:token/accept', protect, orgController.acceptInvite);
+router.post('/invites/id/:inviteId/accept', protect, orgController.acceptInvite);
+
+// Decline invite (authenticated — must be logged in with matching email)
+router.post('/invites/:token/decline', protect, orgController.declineInvite);
+router.post('/invites/id/:inviteId/decline', protect, orgController.declineInvite);
 
 // ── Authenticated routes ────────────────────────────────────────
 

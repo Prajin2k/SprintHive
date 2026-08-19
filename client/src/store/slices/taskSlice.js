@@ -1,5 +1,21 @@
 import { createSlice, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
 import { taskService } from '../../services/taskService';
+import { logoutUser, clearAuth, changePassword } from './authSlice';
+import { switchActiveOrg, deleteOrganization } from './orgSlice';
+
+const initialState = {
+  tasks: [],
+  activeTask: null,
+  isLoading: false,
+  error: null,
+};
+
+const resetTaskState = (state) => {
+  state.tasks = [];
+  state.activeTask = null;
+  state.isLoading = false;
+  state.error = null;
+};
 
 export const fetchTasks = createAsyncThunk('task/fetchTasks', async ({ projectId, filters }, { rejectWithValue }) => {
   try {
@@ -48,21 +64,18 @@ export const setTaskStatus = createAsyncThunk('task/setTaskStatus', async ({ pro
 
 const taskSlice = createSlice({
   name: 'task',
-  initialState: {
-    tasks: [],
-    activeTask: null,
-    isLoading: false,
-    error: null,
+  initialState,
+  reducers: {
+    clearTaskState: resetTaskState,
   },
-  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchTasks.pending, (state) => { state.isLoading = true; state.error = null; })
       .addCase(fetchTasks.fulfilled, (state, action) => { state.isLoading = false; state.tasks = action.payload.data || []; })
       .addCase(fetchTasks.rejected, (state, action) => { state.isLoading = false; state.error = action.payload; })
-      
+
       .addCase(createTask.fulfilled, (state, action) => { if (action.payload?.data) state.tasks.push(action.payload.data); })
-      
+
       .addCase(updateTask.fulfilled, (state, action) => {
         const updated = action.payload?.data;
         if (!updated) return;
@@ -75,12 +88,21 @@ const taskSlice = createSlice({
         const index = state.tasks.findIndex(t => t._id === updated._id);
         if (index !== -1) state.tasks[index] = updated;
       })
-      
+
       .addCase(deleteTask.fulfilled, (state, action) => {
         state.tasks = state.tasks.filter(t => t._id !== action.payload);
-      });
-  }
+      })
+
+      .addCase(switchActiveOrg, resetTaskState)
+      .addCase(deleteOrganization.fulfilled, resetTaskState)
+      .addCase(logoutUser.fulfilled, resetTaskState)
+      .addCase(logoutUser.rejected, resetTaskState)
+      .addCase(clearAuth, resetTaskState)
+      .addCase(changePassword.fulfilled, resetTaskState);
+  },
 });
+
+export const { clearTaskState } = taskSlice.actions;
 
 export const selectTasks = (state) => state.task?.tasks || [];
 export const selectTaskLoading = (state) => state.task?.isLoading || false;
@@ -92,7 +114,7 @@ export const selectTasksByStatus = createSelector([selectTasks], (tasks) => {
     'in-progress': [],
     'code-review': [],
     testing: [],
-    completed: []
+    completed: [],
   };
   tasks.forEach(t => {
     if (grouped[t.status]) {

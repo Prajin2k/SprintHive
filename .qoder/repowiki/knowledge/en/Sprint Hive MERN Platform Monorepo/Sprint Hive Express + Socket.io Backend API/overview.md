@@ -1,0 +1,1 @@
+Node.js/Express REST and real-time backend for the Sprint Hive project management platform, providing auth, organizations, projects, tasks, bugs, notifications, file uploads, and live collaboration via Socket.io.

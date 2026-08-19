@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { initAuth } from './store/slices/authSlice';
 import { fetchMyOrgs } from './store/slices/orgSlice';
+import { fetchProjects } from './store/slices/projectSlice';
 import useAuth from './hooks/useAuth';
 import useOrg from './hooks/useOrg';
 
@@ -33,6 +34,7 @@ import CalendarPage from './pages/app/CalendarPage.jsx';
 import AnalyticsPage from './pages/app/AnalyticsPage.jsx';
 import ActivityPage from './pages/app/ActivityPage.jsx';
 import SettingsPage from './pages/app/SettingsPage.jsx';
+import MyTasksPage from './pages/app/MyTasksPage.jsx';
 
 import { socket } from './services/socket';
 
@@ -44,18 +46,45 @@ function GuestRoute({ children }) {
   return children;
 }
 
+function OnboardingGate({ children }) {
+  const { hasOrgs, isLoading, hasFetchedOnce } = useOrg();
+
+  if (isLoading || !hasFetchedOnce) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6">
+        <div className="text-center">
+          <div className="spinner mb-3" />
+          <p className="text-surface-400">Loading workspace…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (hasOrgs) {
+    return <Navigate to="/app" replace />;
+  }
+
+  return children;
+}
+
 // ── App shell wrapper with org loading ─────────────────────────
 function AppWithOrgs() {
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useAuth();
   const accessToken = useSelector((state) => state.auth.accessToken);
-  const { activeOrg, isLoading } = useOrg();
+  const { activeOrg, isLoading, hasFetchedOnce } = useOrg();
 
   useEffect(() => {
     if (isAuthenticated && accessToken) {
       dispatch(fetchMyOrgs());
     }
   }, [isAuthenticated, accessToken, dispatch]);
+
+  useEffect(() => {
+    if (isAuthenticated && activeOrg?._id) {
+      dispatch(fetchProjects(activeOrg._id));
+    }
+  }, [isAuthenticated, activeOrg?._id, dispatch]);
 
   useEffect(() => {
     if (isAuthenticated && user && accessToken) {
@@ -71,8 +100,11 @@ function AppWithOrgs() {
     }
   }, [isAuthenticated, user, accessToken, activeOrg?._id]);
 
-  // While orgs are being restored, show a neutral loading screen inside the protected app shell
-  if (isLoading) {
+  // While orgs are being restored (or not yet fetched), show a neutral loading screen
+  // inside the protected app shell. Gating on hasFetchedOnce prevents child routes
+  // (e.g. DashboardPage) from mounting before the org list is available, which
+  // otherwise races and briefly sends org-owning users to the onboarding screen.
+  if (isLoading || !hasFetchedOnce) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
         <div className="text-center">
@@ -111,7 +143,16 @@ export default function App() {
 
       {/* ── Standalone protected pages (own layout) ─────────── */}
       <Route path="/app/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-      <Route path="/app/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+      <Route
+        path="/app/onboarding"
+        element={
+          <ProtectedRoute>
+            <OnboardingGate>
+              <OnboardingPage />
+            </OnboardingGate>
+          </ProtectedRoute>
+        }
+      />
 
       {/* ── App Shell + nested routes ─────────────────────── */}
       <Route
@@ -130,7 +171,7 @@ export default function App() {
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="activity" element={<ActivityPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="tasks" element={<div className="p-8 text-white">My Tasks — coming soon</div>} />
+        <Route path="tasks" element={<MyTasksPage />} />
       </Route>
 
       {/* ── 404 ──────────────────────────────────────────── */}

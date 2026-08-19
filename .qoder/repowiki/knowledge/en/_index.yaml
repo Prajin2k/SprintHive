@@ -1,0 +1,67 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: main
+nodes_managed: true
+exported_at: "2026-08-17T17:31:22Z"
+modules:
+    "":
+        dir_name: Sprint Hive MERN Platform Monorepo
+        title: Sprint Hive MERN Platform Monorepo
+        scope:
+            - README.md
+            - package.json
+            - .gitignore
+        source_files: []
+        children:
+            - backend
+            - client
+        depends_on: []
+        related_to: []
+    backend:
+        dir_name: Sprint Hive Express + Socket.io Backend API
+        title: Sprint Hive Express + Socket.io Backend API
+        scope:
+            - backend/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    client:
+        dir_name: Herodashboard React Client
+        title: Herodashboard React Client
+        scope:
+            - client/
+        source_files: []
+        children:
+            - client/analytics_activity_dashboard
+            - client/org_settings_and_profile
+        depends_on: []
+        related_to: []
+    client/analytics_activity_dashboard:
+        dir_name: App Workspace Pages (Dashboard, Analytics, Activity, Calendar, Onboarding, Invit
+        title: App Workspace Pages (Dashboard, Analytics, Activity, Calendar, Onboarding, Invite Acceptance)
+        scope:
+            - client/src/pages/app/AnalyticsPage.jsx
+            - client/src/pages/app/ActivityPage.jsx
+            - client/src/pages/app/DashboardPage.jsx
+            - client/src/pages/app/CalendarPage.jsx
+            - client/src/pages/app/OnboardingPage.jsx
+            - client/src/pages/app/AcceptInvitePage.jsx
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    client/org_settings_and_profile:
+        dir_name: Organization Settings & Profile Management
+        title: Organization Settings & Profile Management
+        scope:
+            - client/src/pages/app/OrgSettingsPage.jsx
+            - client/src/pages/app/ProfilePage.jsx
+            - client/src/pages/app/SettingsPage.jsx
+            - client/src/services/orgService.js
+            - client/src/store/slices/orgSlice.js
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []

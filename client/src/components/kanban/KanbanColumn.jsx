@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import KanbanCard from './KanbanCard';
+import TaskCreateForm from '../tasks/TaskCreateForm';
 
-const KanbanColumn = ({ id, title, color, tasks }) => {
+const KanbanColumn = ({ id, title, color, tasks, canDragTask = () => false, projectId, projectMembers = [], onTaskClick }) => {
   const { setNodeRef } = useDroppable({ id });
+  const [isAdding, setIsAdding] = useState(false);
 
   const bgColors = {
     slate: 'bg-slate-500',
@@ -36,13 +38,30 @@ const KanbanColumn = ({ id, title, color, tasks }) => {
           strategy={verticalListSortingStrategy}
         >
           {tasks.map(task => (
-            <KanbanCard key={task._id} task={task} />
+            <KanbanCard
+              key={task._id}
+              task={task}
+              isDragDisabled={!canDragTask(task)}
+              onClick={onTaskClick ? () => onTaskClick(task) : undefined}
+            />
           ))}
         </SortableContext>
-        
-        <button className="w-full py-2 text-sm text-surface-400 hover:text-surface-200 hover:bg-surface-700 rounded-lg transition-colors border border-dashed border-surface-600 flex justify-center items-center gap-1">
-          <span>+</span> Add Task
-        </button>
+
+        {isAdding ? (
+          <TaskCreateForm
+            projectId={projectId}
+            columnStatus={id}
+            onCancel={() => setIsAdding(false)}
+            projectMembers={projectMembers}
+          />
+        ) : (
+          <button
+            onClick={() => setIsAdding(true)}
+            className="w-full py-2 text-sm text-surface-400 hover:text-surface-200 hover:bg-surface-700 rounded-lg transition-colors border border-dashed border-surface-600 flex justify-center items-center gap-1"
+          >
+            <span>+</span> Add Task
+          </button>
+        )}
       </div>
     </div>
   );

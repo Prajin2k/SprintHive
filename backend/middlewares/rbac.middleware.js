@@ -34,8 +34,8 @@ const resolveOrgMembership = async (orgId, userId) => {
     throw new AppError('Organization context is missing from this request.', 400);
   }
 
-  // Load organization for basic context (owner, isActive)
-  const org = await Organization.findById(orgId).select('members owner isActive');
+  // Load organization document for request context
+  const org = await Organization.findById(orgId);
 
   if (!org) {
     throw new AppError('Organization not found.', 404);
@@ -121,7 +121,7 @@ const requireProjectRole = (allowedRoles, options = {}) =>
       return next(new AppError('Project context is missing from this request.', 400));
     }
 
-    const project = await Project.findById(projectId).select('organization members isArchived');
+    const project = await Project.findById(projectId).select('organization members isArchived name');
 
     if (!project) {
       return next(new AppError('Project not found.', 404));

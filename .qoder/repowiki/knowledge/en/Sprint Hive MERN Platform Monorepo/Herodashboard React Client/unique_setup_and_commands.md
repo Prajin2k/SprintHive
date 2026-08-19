@@ -1,0 +1,1 @@
+Developed via `npm run dev` (Vite dev server); production builds go through `npm run build` producing output under `client/dist/`.

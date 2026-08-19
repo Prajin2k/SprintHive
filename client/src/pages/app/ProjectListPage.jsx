@@ -7,7 +7,7 @@ import emptyStateImg from '../../assets/empty_state.png';
 
 const ProjectListPage = () => {
   const { projects, loadProjects, isLoading } = useProject();
-  const { activeOrg } = useOrg();
+  const { activeOrg, canCreateProject } = useOrg();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
@@ -23,9 +23,11 @@ const ProjectListPage = () => {
           <h1 className="text-3xl font-bold text-white tracking-tight">Projects</h1>
           <p className="text-surface-400 mt-1 text-sm">Manage and track all your organization's projects.</p>
         </div>
-        <button onClick={() => setIsModalOpen(true)} className="btn-primary">
-          + New Project
-        </button>
+        {canCreateProject && (
+          <button onClick={() => setIsModalOpen(true)} className="btn-primary">
+            + New Project
+          </button>
+        )}
       </div>
 
       {isLoading ? (
@@ -45,11 +47,15 @@ const ProjectListPage = () => {
           </div>
           <h3 className="text-xl font-bold text-white mb-2">No projects yet</h3>
           <p className="text-surface-400 text-sm max-w-sm mb-6 leading-relaxed">
-            Create your first project to organize tasks, plan sprints, and collaborate with your team.
+            {canCreateProject
+              ? 'Create your first project to organize tasks, plan sprints, and collaborate with your team.'
+              : 'No projects have been created yet. Ask your manager to create one.'}
           </p>
-          <button onClick={() => setIsModalOpen(true)} className="btn-primary">
-            Create Project
-          </button>
+          {canCreateProject && (
+            <button onClick={() => setIsModalOpen(true)} className="btn-primary">
+              Create Project
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -59,9 +65,12 @@ const ProjectListPage = () => {
         </div>
       )}
 
-      <ProjectCreateModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      {canCreateProject && (
+        <ProjectCreateModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      )}
     </div>
   );
 };
 
 export default ProjectListPage;
+

@@ -6,7 +6,7 @@ const { reportBug, getBugs, getBug, updateBug, deleteBug } = require('../control
 
 router.use(protect);
 
-router.post('/', requireProjectRole(['owner', 'developer', 'tester'], { mustBeProjectMember: true }), reportBug);
+router.post('/', requireProjectRole(['owner', 'manager', 'teamlead', 'developer', 'tester'], { mustBeProjectMember: true }), reportBug);
 router.get('/', requireProjectRole(['owner', 'manager', 'teamlead', 'developer', 'tester'], { mustBeProjectMember: true }), getBugs);
 router.get('/:bugId', requireProjectRole(['owner', 'manager', 'teamlead', 'developer', 'tester'], { mustBeProjectMember: true }), getBug);
 router.patch('/:bugId', requireProjectRole(['owner', 'manager', 'teamlead', 'developer', 'tester'], { mustBeProjectMember: true }), updateBug);

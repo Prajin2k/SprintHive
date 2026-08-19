@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { FileDown, Calendar as CalendarIcon } from 'lucide-react';
+import useAuth from '../../hooks/useAuth';
 import { useProject } from '../../hooks/useProject';
 import { useTask } from '../../hooks/useTask';
+import { useOrg, canManageSprintsForProject } from '../../hooks/useOrg';
 import KanbanBoard from '../../components/kanban/KanbanBoard';
 import SprintList from '../../components/sprints/SprintList';
 import BugTracker from '../../components/bugs/BugTracker';
@@ -11,8 +13,11 @@ import api from '../../services/api';
 
 const ProjectDetailPage = () => {
   const { projectId } = useParams();
+  const { user } = useAuth();
   const { activeProject, loadProject, isLoading } = useProject();
   const { loadTasks } = useTask();
+  const { userOrgRole } = useOrg();
+  const canDownloadReport = canManageSprintsForProject(userOrgRole, user?._id, activeProject);
   const [activeTab, setActiveTab] = useState('board');
 
   useEffect(() => {
@@ -103,9 +108,11 @@ const ProjectDetailPage = () => {
           <div className="p-6 md:p-8 overflow-y-auto h-full max-w-4xl">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-white">Project Overview</h2>
-              <button onClick={handleDownloadReport} className="btn-secondary btn-sm flex items-center gap-2">
-                <FileDown size={15} /> Download PDF Report
-              </button>
+              {canDownloadReport && (
+                <button onClick={handleDownloadReport} className="btn-secondary btn-sm flex items-center gap-2">
+                  <FileDown size={15} /> Download PDF Report
+                </button>
+              )}
             </div>
 
             <div className="card mb-6">

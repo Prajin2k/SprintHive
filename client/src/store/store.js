@@ -5,6 +5,8 @@ import projectReducer from './slices/projectSlice';
 import taskReducer from './slices/taskSlice';
 import notificationReducer from './slices/notificationSlice';
 import sprintReducer from './slices/sprintSlice';
+import analyticsReducer from './slices/analyticsSlice';
+import myTaskReducer from './slices/myTaskSlice';
 
 const store = configureStore({
   reducer: {
@@ -14,6 +16,8 @@ const store = configureStore({
     task: taskReducer,
     notification: notificationReducer,
     sprint: sprintReducer,
+    analytics: analyticsReducer,
+    myTask: myTaskReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

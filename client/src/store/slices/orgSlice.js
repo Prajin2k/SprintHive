@@ -1,19 +1,25 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import orgService from '../../services/orgService';
+import { logoutUser, clearAuth, changePassword } from './authSlice';
 
 const ACTIVE_ORG_KEY = 'sh_active_org_id';
 
+const getInitialActiveOrgId = () => localStorage.getItem(ACTIVE_ORG_KEY) || null;
+
 // ── Initial state ───────────────────────────────────────────────
-const initialState = {
-  myOrgs: [],               // all orgs user belongs to (each has .userRole)
-  activeOrg: null,          // full org object currently selected
-  activeOrgId: localStorage.getItem(ACTIVE_ORG_KEY) || null,
-  userOrgRole: null,        // current user's role in activeOrg
-  pendingInvites: [],       // pending invites for activeOrg (owner/manager view)
+const buildInitialState = () => ({
+  myOrgs: [],
+  activeOrg: null,
+  activeOrgId: getInitialActiveOrgId(),
+  userOrgRole: null,
+  pendingInvites: [],
   isLoading: false,
   isMembersLoading: false,
+  hasFetchedOnce: false,
   error: null,
-};
+});
+
+const initialState = buildInitialState();
 
 // ── Helpers ─────────────────────────────────────────────────────
 const persistActiveOrg = (orgId) => {
@@ -21,15 +27,29 @@ const persistActiveOrg = (orgId) => {
   else localStorage.removeItem(ACTIVE_ORG_KEY);
 };
 
+const resetOrgState = (state) => {
+  state.myOrgs = [];
+  state.activeOrg = null;
+  state.activeOrgId = null;
+  state.userOrgRole = null;
+  state.pendingInvites = [];
+  state.isLoading = false;
+  state.isMembersLoading = false;
+  state.hasFetchedOnce = false;
+  state.error = null;
+  persistActiveOrg(null);
+};
+
 // ── Thunks ──────────────────────────────────────────────────────
 
 /** Fetch all orgs the user belongs to, then restore or set the active one */
 export const fetchMyOrgs = createAsyncThunk(
   'org/fetchMyOrgs',
-  async (_, { getState, rejectWithValue }) => {
+  async (preferredOrgId, { getState, rejectWithValue }) => {
     try {
       const data = await orgService.getMyOrganizations();
-      return { orgs: data.organizations, savedOrgId: getState().org.activeOrgId };
+      const savedOrgId = preferredOrgId || getState().org.activeOrgId;
+      return { orgs: data.organizations, savedOrgId };
     } catch (err) {
       return rejectWithValue(err.response?.data || { message: 'Failed to load organizations' });
     }
@@ -139,18 +159,18 @@ const orgSlice = createSlice({
      * Called from OrgSwitcher component when user picks a different org.
      */
     switchActiveOrg(state, action) {
-      const org = action.payload; // full org object
-      state.activeOrg = org;
-      state.activeOrgId = org._id;
-      state.userOrgRole = org.userRole || null;
-      persistActiveOrg(org._id);
+      const org = action.payload;
+      const fromList = state.myOrgs.find((o) => o._id === org._id);
+      const resolved = fromList ? { ...fromList, ...org } : org;
+
+      state.activeOrg = resolved;
+      state.activeOrgId = resolved._id;
+      state.userOrgRole = resolved.userRole || null;
+      state.pendingInvites = [];
+      persistActiveOrg(resolved._id);
     },
     clearOrgState(state) {
-      state.myOrgs = [];
-      state.activeOrg = null;
-      state.activeOrgId = null;
-      state.userOrgRole = null;
-      persistActiveOrg(null);
+      resetOrgState(state);
     },
   },
   extraReducers: (builder) => {
@@ -161,6 +181,7 @@ const orgSlice = createSlice({
         const { orgs, savedOrgId } = action.payload;
         state.myOrgs = orgs;
         state.isLoading = false;
+        state.hasFetchedOnce = true;
 
         if (orgs.length === 0) {
           state.activeOrg = null;
@@ -180,6 +201,7 @@ const orgSlice = createSlice({
       })
       .addCase(fetchMyOrgs.rejected, (state, action) => {
         state.isLoading = false;
+        state.hasFetchedOnce = true;
         state.error = action.payload;
       });
 
@@ -194,6 +216,7 @@ const orgSlice = createSlice({
         state.userOrgRole = 'owner';
         persistActiveOrg(newOrg._id);
         state.isLoading = false;
+        state.hasFetchedOnce = true;
       })
       .addCase(createOrganization.rejected, (state, action) => {
         state.isLoading = false;
@@ -258,7 +281,12 @@ const orgSlice = createSlice({
     builder
       .addCase(revokeInvite.fulfilled, (state, action) => {
         state.pendingInvites = state.pendingInvites.filter((i) => i._id !== action.payload);
-      });
+      })
+
+      .addCase(logoutUser.fulfilled, resetOrgState)
+      .addCase(logoutUser.rejected, resetOrgState)
+      .addCase(clearAuth, resetOrgState)
+      .addCase(changePassword.fulfilled, resetOrgState);
   },
 });
 
@@ -272,5 +300,6 @@ export const selectOrgLoading = (state) => state.org.isLoading;
 export const selectOrgMembersLoading = (state) => state.org.isMembersLoading;
 export const selectPendingInvites = (state) => state.org.pendingInvites;
 export const selectHasOrgs = (state) => state.org.myOrgs.length > 0;
+export const selectHasFetchedOnce = (state) => state.org.hasFetchedOnce;
 
 export default orgSlice.reducer;

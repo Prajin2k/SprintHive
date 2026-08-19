@@ -1,0 +1,1 @@
+React + Redux Toolkit (`createSlice`, `createAsyncThunk`), react-hook-form with zod validation (`@hookform/resolvers/zod`), react-hot-toast for feedback, lucide-react icons, and a shared `api` client for REST calls.

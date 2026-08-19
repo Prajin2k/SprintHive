@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import useAuth from '../../hooks/useAuth';
+import { useProject } from '../../hooks/useProject';
+import { useOrg, canReportBugForProject } from '../../hooks/useOrg';
 import api from '../../services/api';
 import BugTable from './BugTable';
 import ReportBugForm from './ReportBugForm';
@@ -7,6 +10,10 @@ const BugTracker = ({ projectId }) => {
   const [bugs, setBugs] = useState([]);
   const [showReportForm, setShowReportForm] = useState(false);
   const [filter, setFilter] = useState('all');
+  const { user } = useAuth();
+  const { activeProject } = useProject();
+  const { userOrgRole } = useOrg();
+  const canReport = canReportBugForProject(userOrgRole, user?._id, activeProject);
 
   useEffect(() => {
     const fetchBugs = async () => {
@@ -34,8 +41,8 @@ const BugTracker = ({ projectId }) => {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex gap-2">
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <div className="flex gap-2 flex-wrap">
           {['all', 'open', 'in-progress', 'fixed', 'verified', 'closed'].map(f => (
             <button 
               key={f}
@@ -46,15 +53,17 @@ const BugTracker = ({ projectId }) => {
             </button>
           ))}
         </div>
-        <button 
-          onClick={() => setShowReportForm(!showReportForm)} 
-          className="btn-danger btn-sm"
-        >
-          {showReportForm ? 'Cancel' : 'Report Bug'}
-        </button>
+        {canReport && (
+          <button 
+            onClick={() => setShowReportForm(!showReportForm)} 
+            className="btn-danger btn-sm"
+          >
+            {showReportForm ? 'Cancel' : 'Report Bug'}
+          </button>
+        )}
       </div>
 
-      {showReportForm && (
+      {showReportForm && canReport && (
         <ReportBugForm 
           projectId={projectId} 
           onCancel={() => setShowReportForm(false)} 

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import toast from 'react-hot-toast';
-import api from '../../services/api';
+import { sprintService } from '../../services/sprintService';
 
 const schema = z.object({
   name: z.string().min(1, 'Required'),
@@ -26,7 +26,7 @@ const SprintCreateModal = ({ isOpen, onClose, projectId, onCreated }) => {
   const onSubmit = async (data) => {
     setIsSubmitting(true);
     try {
-      const res = await api.post(`/projects/${projectId}/sprints`, data);
+      const res = await sprintService.createSprint(projectId, data);
       toast.success('Sprint created');
       onCreated(res.data?.data || res.data);
       reset();

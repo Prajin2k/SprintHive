@@ -4,7 +4,8 @@ import { useDispatch } from 'react-redux';
 import toast from 'react-hot-toast';
 
 import useAuth from '../../hooks/useAuth';
-import { fetchMyOrgs } from '../../store/slices/orgSlice';
+import { fetchMyOrgs, switchActiveOrg } from '../../store/slices/orgSlice';
+import { fetchNotifications, fetchUnreadCount } from '../../store/slices/notificationSlice';
 import orgService from '../../services/orgService';
 import logoIcon from '../../assets/logo_icon.png';
 
@@ -36,8 +37,16 @@ export default function AcceptInvitePage() {
     setState(STATE.accepting);
     try {
       const data = await orgService.acceptInvite(token);
-      // Refresh org list so new org shows in switcher
-      await dispatch(fetchMyOrgs());
+      dispatch(fetchNotifications());
+      dispatch(fetchUnreadCount());
+      const joinedOrgId = data.organization?._id;
+      const orgsResult = await dispatch(fetchMyOrgs(joinedOrgId)).unwrap();
+      if (joinedOrgId && orgsResult?.orgs) {
+        const joinedOrg = orgsResult.orgs.find((o) => o._id === joinedOrgId);
+        if (joinedOrg) {
+          dispatch(switchActiveOrg(joinedOrg));
+        }
+      }
       toast.success(data.message);
       setState(STATE.done);
       setTimeout(() => navigate('/app'), 1500);

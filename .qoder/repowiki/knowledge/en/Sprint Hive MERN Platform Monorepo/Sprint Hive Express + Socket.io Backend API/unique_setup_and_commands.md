@@ -1,0 +1,1 @@
+Run development with `npm run dev` (nodemon) or production with `npm start`; wipe the database using `npm run wipe-db` (executes `scripts/wipeDatabase.js`). Requires environment variables from `.env` including `MONGO_URI`, `JWT_ACCESS_SECRET`, `CLIENT_URL`, and `PORT`.

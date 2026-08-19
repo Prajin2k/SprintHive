@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { format } from 'date-fns';
 import { useAuth } from '../../hooks/useAuth';
 import { useOrg } from '../../hooks/useOrg';
-import { fetchProjects } from '../../store/slices/projectSlice';
+import { fetchAnalytics, selectAnalytics } from '../../store/slices/analyticsSlice';
 import api from '../../services/api';
 import emptyStateImg from '../../assets/empty_state.png';
 
@@ -13,135 +13,124 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
-  const { activeOrg, isLoading, hasOrgs } = useOrg();
-  const projects = useSelector((state) => state.project?.projects || []);
+  const {
+    activeOrg, isLoading: orgLoading, hasFetchedOnce, hasOrgs,
+    canCreateProject, canInviteMembers, canCreateTask, canManageSprints, canReportBug, userOrgRole,
+  } = useOrg();
+  const analytics = useSelector(selectAnalytics);
+  const analyticsLoading = analytics.isLoading;
 
-  const [stats, setStats] = useState({
-    myTasksToday: 0,
-    completedToday: 0,
-    overdue: 0,
-    teamMembers: 0,
-    projectProgress: [],
-  });
   const [activities, setActivities] = useState([]);
   const [myTasks, setMyTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [pageLoading, setPageLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Track the org we last fetched for to detect org switches
+  const lastFetchedOrgIdRef = useRef(null);
+
+  // ── Main data fetch (analytics + activities) ────────────────────
   useEffect(() => {
-    // Wait for organizations to finish loading and for an active organization to be available
-    if (isLoading) return;
+    // Wait until the org list has been fetched at least once and isn't mid-request
+    if (!hasFetchedOnce || orgLoading) return;
 
     if (!activeOrg) {
-      // If loading finished and the user has no orgs, send them to onboarding
-      if (hasOrgs === false) {
+      if (!hasOrgs) {
         navigate('/app/onboarding');
       }
-      // Otherwise, either orgs are being restored elsewhere or an unexpected state occurred — do nothing and wait
       return;
     }
 
-    dispatch(fetchProjects(activeOrg._id));
+    // Clear stale local state immediately on org switch to prevent flashing old data
+    if (lastFetchedOrgIdRef.current && lastFetchedOrgIdRef.current !== activeOrg._id) {
+      setActivities([]);
+      setMyTasks([]);
+      setError(null);
+    }
+    lastFetchedOrgIdRef.current = activeOrg._id;
+
+    const orgId = activeOrg._id;
+    let cancelled = false;
 
     const fetchData = async () => {
-      setLoading(true);
+      setPageLoading(true);
       setError(null);
       try {
-        const [analyticsRes, activityRes, tasksRes] = await Promise.all([
-          api.get(`/analytics?orgId=${activeOrg._id}`),
-          api.get(`/activities?orgId=${activeOrg._id}`),
-          Promise.resolve(null),
-        ]);
+        // Dispatch analytics via Redux (single source of truth)
+        const analyticsResult = await dispatch(fetchAnalytics(orgId));
 
-        const analytics = analyticsRes.data?.data || {};
-        const projectProgress = (analytics.projectProgress || []).map((p) => ({
-          name: p.name,
-          progress: p.progress ?? 0,
-        }));
+        // Fetch activities directly (not in Redux)
+        const activityRes = await api.get(`/activities?orgId=${orgId}`);
 
-        const tasksByStatus = analytics.tasksByStatus || {};
-        const completedToday = tasksByStatus.completed || 0;
+        if (cancelled) return;
 
-        setStats({
-          myTasksToday: 0,
-          completedToday,
-          overdue: 0,
-          teamMembers: activeOrg.members?.length || 0,
-          projectProgress,
-        });
+        if (analyticsResult.error) {
+          throw new Error(analyticsResult.payload?.message || 'Failed to load analytics');
+        }
+
         setActivities(activityRes.data?.data || []);
-        setMyTasks([]);
-        void tasksRes;
       } catch (err) {
+        if (cancelled) return;
         console.error(err);
-        setError(err.response?.data?.message || 'Failed to load dashboard');
-        setStats({
-          myTasksToday: 0,
-          completedToday: 0,
-          overdue: 0,
-          teamMembers: activeOrg.members?.length || 0,
-          projectProgress: [],
-        });
+        setError(err.message || err.response?.data?.message || 'Failed to load dashboard');
         setActivities([]);
-        setMyTasks([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setPageLoading(false);
       }
     };
 
     fetchData();
-  }, [activeOrg, isLoading, hasOrgs, dispatch, navigate]);
+    return () => { cancelled = true; };
+  }, [activeOrg, orgLoading, hasFetchedOnce, hasOrgs, dispatch, navigate]);
 
+  // ── Load "My Tasks" via the aggregated endpoint ─────────────────
   useEffect(() => {
-    if (!activeOrg || !projects.length || !user) return;
+    if (!activeOrg || !user) return;
 
     let cancelled = false;
     const loadMyTasks = async () => {
       try {
-        const results = await Promise.all(
-          projects.slice(0, 10).map((p) =>
-            api
-              .get(`/projects/${p._id}/tasks`, { params: { assignee: user._id || user.id } })
-              .then((res) =>
-                (res.data?.data || []).map((t) => ({
-                  ...t,
-                  project: { _id: p._id, name: p.name },
-                }))
-              )
-              .catch(() => [])
-          )
-        );
+        const res = await api.get('/my-tasks', {
+          params: { orgId: activeOrg._id, limit: 10 },
+        });
         if (cancelled) return;
-        const flat = results.flat().filter((t) => t.deadline || t.status !== 'completed');
-        flat.sort((a, b) => {
+        const tasks = res.data?.data || [];
+        // Show non-completed or deadline-bearing tasks, sorted by deadline
+        const filtered = tasks.filter((t) => t.deadline || t.status !== 'completed');
+        filtered.sort((a, b) => {
           if (!a.deadline) return 1;
           if (!b.deadline) return -1;
           return new Date(a.deadline) - new Date(b.deadline);
         });
-        setMyTasks(flat.slice(0, 8));
-        setStats((s) => ({
-          ...s,
-          myTasksToday: flat.filter((t) => {
-            if (!t.deadline) return false;
-            const d = new Date(t.deadline);
-            const now = new Date();
-            return (
-              d.getFullYear() === now.getFullYear() &&
-              d.getMonth() === now.getMonth() &&
-              d.getDate() === now.getDate()
-            );
-          }).length,
-          overdue: flat.filter(
-            (t) => t.deadline && new Date(t.deadline) < new Date() && t.status !== 'completed'
-          ).length,
-        }));
-      } catch (_) {}
+        setMyTasks(filtered.slice(0, 8));
+      } catch (_) {
+        // swallow — task list is supplementary
+      }
     };
     loadMyTasks();
-    return () => {
-      cancelled = true;
-    };
-  }, [projects, activeOrg, user]);
+    return () => { cancelled = true; };
+  }, [activeOrg, user]);
+
+  // ── Derived stats from Redux analytics ──────────────────────────
+  const projectProgress = (analytics.projectProgress || []).map((p) => ({
+    name: p.name,
+    progress: p.progress ?? 0,
+  }));
+
+  const myTasksToday = myTasks.filter((t) => {
+    if (!t.deadline) return false;
+    const d = new Date(t.deadline);
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+  }).length;
+
+  const overdueCount = analytics.overdueTasks ?? myTasks.filter(
+    (t) => t.deadline && new Date(t.deadline) < new Date() && t.status !== 'completed'
+  ).length;
+
+  const completedCount = analytics.completedTasks ?? 0;
+  const teamMemberCount = activeOrg?.members?.length || 0;
 
   const greeting = () => {
     const hour = new Date().getHours();
@@ -150,7 +139,8 @@ const DashboardPage = () => {
     return 'Good evening';
   };
 
-  if (loading) {
+  // ── Loading state ───────────────────────────────────────────────
+  if (pageLoading || analyticsLoading) {
     return (
       <div className="p-8 max-w-7xl mx-auto flex flex-col items-center justify-center min-h-[400px]">
         <div className="spinner mb-3" />
@@ -158,6 +148,14 @@ const DashboardPage = () => {
       </div>
     );
   }
+
+  // ── Quick actions filtered by role ──────────────────────────────
+  const quickActions = [];
+  if (canCreateProject) quickActions.push({ label: '+ New Project', to: '/app/projects' });
+  if (canInviteMembers) quickActions.push({ label: '+ Invite Member', to: '/app/settings/organization' });
+  if (canCreateTask)    quickActions.push({ label: '+ Create Task',   to: '/app/projects' });
+  if (canManageSprints) quickActions.push({ label: '+ Create Sprint', to: '/app/projects' });
+  if (canReportBug)     quickActions.push({ label: '+ Report Bug',    to: '/app/projects' });
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto">
@@ -176,39 +174,65 @@ const DashboardPage = () => {
         </div>
       )}
 
+      {/* ── Stat cards ─────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
         <div className="card border-l-4 border-l-brand-500 bg-surface-800/80">
           <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">My Tasks Due Today</p>
-          <p className="text-3xl font-bold text-white mt-2">{stats.myTasksToday}</p>
+          <p className="text-3xl font-bold text-white mt-2">{myTasksToday}</p>
         </div>
         <div className="card border-l-4 border-l-green-500 bg-surface-800/80">
-          <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Completed (all time)</p>
-          <p className="text-3xl font-bold text-white mt-2">{stats.completedToday}</p>
+          <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Completed Tasks</p>
+          <p className="text-3xl font-bold text-white mt-2">{completedCount}</p>
         </div>
         <div className="card border-l-4 border-l-red-500 bg-surface-800/80">
           <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Overdue Tasks</p>
-          <p className="text-3xl font-bold text-white mt-2">{stats.overdue}</p>
+          <p className="text-3xl font-bold text-white mt-2">{overdueCount}</p>
         </div>
         <div className="card border-l-4 border-l-accent-500 bg-surface-800/80">
           <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Team Members</p>
-          <p className="text-3xl font-bold text-white mt-2">{stats.teamMembers}</p>
+          <p className="text-3xl font-bold text-white mt-2">{teamMemberCount}</p>
+        </div>
+      </div>
+
+      {/* ── Summary row (projects, bugs, sprints) ──────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div className="card py-3 px-4">
+          <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Projects</p>
+          <p className="text-xl font-bold text-white mt-1">{analytics.totalProjects ?? 0}</p>
+          <p className="text-xs text-surface-400">{analytics.activeProjects ?? 0} active</p>
+        </div>
+        <div className="card py-3 px-4">
+          <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Tasks</p>
+          <p className="text-xl font-bold text-white mt-1">{analytics.totalTasks ?? 0}</p>
+          <p className="text-xs text-surface-400">{analytics.completedTasks ?? 0} done</p>
+        </div>
+        <div className="card py-3 px-4">
+          <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Bugs</p>
+          <p className="text-xl font-bold text-white mt-1">{analytics.totalBugs ?? 0}</p>
+          <p className="text-xs text-surface-400">{analytics.resolvedBugs ?? 0} resolved</p>
+        </div>
+        <div className="card py-3 px-4">
+          <p className="text-surface-400 text-xs font-semibold uppercase tracking-wider">Sprints</p>
+          <p className="text-xl font-bold text-white mt-1">{analytics.totalSprints ?? 0}</p>
+          <p className="text-xs text-surface-400">{analytics.activeSprints ?? 0} active</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
+          {/* ── Project Progress Chart ───────────────────────────── */}
           <div className="card">
             <h2 className="text-lg font-bold text-white mb-6">Project Progress</h2>
-            {stats.projectProgress.length === 0 ? (
+            {projectProgress.length === 0 ? (
               <div className="py-10 text-center flex flex-col items-center justify-center">
                 <div className="w-44 h-36 mb-3 flex items-center justify-center">
-                  <img
-                    src={emptyStateImg}
-                    alt="No projects"
-                    className="w-full h-full object-contain mx-auto"
-                  />
+                  <img src={emptyStateImg} alt="No projects" className="w-full h-full object-contain mx-auto" />
                 </div>
-                <p className="text-surface-300 text-sm font-medium mb-3">No projects yet — create your first one.</p>
+                <p className="text-surface-300 text-sm font-medium mb-3">
+                  {canCreateProject
+                    ? 'No projects yet — create your first one.'
+                    : 'No projects yet. Ask your team lead or manager to create one.'}
+                </p>
                 <Link to="/app/projects" className="btn-primary btn-sm">
                   Go to Projects →
                 </Link>
@@ -217,7 +241,7 @@ const DashboardPage = () => {
               <div className="h-[250px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={stats.projectProgress}
+                    data={projectProgress}
                     layout="vertical"
                     margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                   >
@@ -234,17 +258,14 @@ const DashboardPage = () => {
                       cursor={{ fill: '#334155', opacity: 0.2 }}
                       contentStyle={{
                         backgroundColor: '#1E293B',
-                        border: '1 border-surface-600',
+                        border: '1px solid #334155',
                         borderRadius: '12px',
                         color: '#fff',
                       }}
                     />
                     <Bar dataKey="progress" radius={[0, 6, 6, 0]} barSize={20}>
-                      {stats.projectProgress.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={index % 2 === 0 ? '#5B5FFF' : '#22D3EE'}
-                        />
+                      {projectProgress.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#5B5FFF' : '#22D3EE'} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -253,6 +274,7 @@ const DashboardPage = () => {
             )}
           </div>
 
+          {/* ── My Urgent Tasks ──────────────────────────────────── */}
           <div className="card">
             <h2 className="text-lg font-bold text-white mb-4">My Urgent Tasks</h2>
             <div className="space-y-3">
@@ -265,16 +287,29 @@ const DashboardPage = () => {
                 myTasks.map((task) => (
                   <div
                     key={task._id}
-                    className="flex justify-between items-center p-3.5 bg-surface-800 rounded-xl border border-surface-600 hover:border-surface-500 transition-colors"
+                    onClick={() => navigate(`/app/projects/${task.project?._id}`)}
+                    className="flex justify-between items-center p-3.5 bg-surface-800 rounded-xl border border-surface-600 hover:border-surface-500 hover:bg-surface-700/50 transition-colors cursor-pointer"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/app/projects/${task.project?._id}`); }}
                   >
-                    <div>
-                      <p className="text-white font-medium text-sm">{task.title}</p>
-                      <p className="text-xs text-surface-400 mt-0.5">{task.project?.name}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-white font-medium text-sm truncate">{task.title}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="text-xs text-surface-400 truncate">{task.project?.name}</p>
+                        {task.status && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-surface-700 text-surface-300 font-medium">
+                            {task.status}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className="text-xs text-red-400 font-semibold px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20">
-                      {task.deadline
-                        ? format(new Date(task.deadline), 'MMM d')
-                        : 'No deadline'}
+                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border shrink-0 ml-3 ${
+                      task.deadline && new Date(task.deadline) < new Date() && task.status !== 'completed'
+                        ? 'text-red-400 bg-red-500/10 border-red-500/20'
+                        : 'text-surface-300 bg-surface-700/50 border-surface-600'
+                    }`}>
+                      {task.deadline ? format(new Date(task.deadline), 'MMM d') : 'No deadline'}
                     </span>
                   </div>
                 ))
@@ -283,7 +318,9 @@ const DashboardPage = () => {
           </div>
         </div>
 
+        {/* ── Right sidebar ──────────────────────────────────────── */}
         <div className="space-y-8">
+          {/* Recent Activity */}
           <div className="card">
             <h2 className="text-lg font-bold text-white mb-4">Recent Activity</h2>
             <div className="space-y-4">
@@ -295,12 +332,10 @@ const DashboardPage = () => {
                     <div className="w-8 h-8 rounded-lg bg-brand-500/15 border border-brand-500/25 shrink-0 flex items-center justify-center text-brand-400">
                       ⚡
                     </div>
-                    <div>
-                      <p className="text-surface-200">{act.description}</p>
+                    <div className="min-w-0">
+                      <p className="text-surface-200 text-sm">{act.description}</p>
                       <p className="text-xs text-surface-400 mt-1">
-                        {act.timestamp
-                          ? format(new Date(act.timestamp), 'MMM d, h:mm a')
-                          : ''}
+                        {act.timestamp ? format(new Date(act.timestamp), 'MMM d, h:mm a') : ''}
                       </p>
                     </div>
                   </div>
@@ -309,24 +344,29 @@ const DashboardPage = () => {
             </div>
           </div>
 
+          {/* Quick Actions — only actions the current role can perform */}
           <div className="card border border-brand-500/30 bg-brand-500/5">
             <h2 className="text-lg font-bold text-brand-400 mb-4">Quick Actions</h2>
-            <div className="space-y-2">
-              <Link
-                to="/app/projects"
-                className="block w-full text-left px-3 py-2 rounded-lg hover:bg-surface-700 text-surface-200 hover:text-white transition-colors text-sm font-medium"
-              >
-                + New Project
-              </Link>
+            {quickActions.length === 0 ? (
+              <p className="text-surface-400 text-sm py-2">No actions available for your role.</p>
+            ) : (
+              <div className="space-y-2">
+                {quickActions.map((action) => (
+                  <Link
+                    key={action.label}
+                    to={action.to}
+                    className="block w-full text-left px-3 py-2 rounded-lg hover:bg-surface-700 text-surface-200 hover:text-white transition-colors text-sm font-medium"
+                  >
+                    {action.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {/* Workspace Settings — always available */}
+            <div className="mt-3 pt-3 border-t border-surface-600/50">
               <Link
                 to="/app/settings/organization"
-                className="block w-full text-left px-3 py-2 rounded-lg hover:bg-surface-700 text-surface-200 hover:text-white transition-colors text-sm font-medium"
-              >
-                + Invite Member
-              </Link>
-              <Link
-                to="/app/settings/organization"
-                className="block w-full text-left px-3 py-2 rounded-lg hover:bg-surface-700 text-surface-200 hover:text-white transition-colors text-sm font-medium"
+                className="block w-full text-left px-3 py-2 rounded-lg hover:bg-surface-700 text-surface-400 hover:text-white transition-colors text-sm font-medium"
               >
                 Workspace Settings
               </Link>
