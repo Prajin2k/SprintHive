@@ -512,6 +512,19 @@ exports.removeMember = asyncHandler(async (req, res) => {
     meta: { organization: org._id },
   });
 
+  // Evict the removed user's sockets from org, workspace, and project rooms
+  if (io) {
+    try {
+      const orgProjects = await Project.find({ organization: org._id }).select('_id');
+      const roomsToLeave = [
+        `org:${org._id}`,
+        `workspace:${org._id}`,
+        ...orgProjects.map((p) => `project:${p._id}`),
+      ];
+      io.in(`user:${userId}`).socketsLeave(roomsToLeave);
+    } catch (_) {}
+  }
+
   await Activity.create({
     organization: org._id,
     user: requesterId,

@@ -29,7 +29,7 @@ if (isCloudinaryConfigured()) {
  * @param {string} folder - Cloudinary folder (e.g., 'avatars', 'attachments')
  * @returns {{ url: string, publicId: string|null }}
  */
-const uploadFile = async (localFilePath, folder = 'sprint-hive') => {
+const uploadFile = async (localFilePath, folder = 'sprint-hive', options = {}) => {
   if (!isCloudinaryConfigured()) {
     // Return relative URL for local disk storage
     const relativePath = path.relative(
@@ -43,28 +43,49 @@ const uploadFile = async (localFilePath, folder = 'sprint-hive') => {
     };
   }
 
-  const result = await cloudinary.uploader.upload(localFilePath, {
-    folder,
-    resource_type: 'auto',
+  try {
+    const uploadOpts = {
+      folder,
+      resource_type: 'auto',
+      ...(options.accessType ? { type: options.accessType } : {}),
+    };
+    const result = await cloudinary.uploader.upload(localFilePath, uploadOpts);
+
+    return {
+      url: result.secure_url,
+      publicId: result.public_id,
+      provider: 'cloudinary',
+    };
+  } finally {
+    // Always clean up local temp file after Cloudinary upload attempt (success or failure)
+    if (localFilePath) {
+      fs.unlink(localFilePath, () => {});
+    }
+  }
+};
+
+/**
+ * Generate a short-lived signed URL for private/authenticated Cloudinary assets.
+ */
+const getSignedDownloadUrl = (publicId, { resourceType = 'raw', deliveryType = 'authenticated', expiresInSeconds = 300 } = {}) => {
+  if (!isCloudinaryConfigured() || !publicId) return null;
+  const expiresAt = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  return cloudinary.url(publicId, {
+    resource_type: resourceType,
+    type: deliveryType,
+    sign_url: true,
+    secure: true,
+    expires_at: expiresAt,
   });
-
-  // Clean up local temp file after Cloudinary upload
-  fs.unlink(localFilePath, () => {});
-
-  return {
-    url: result.secure_url,
-    publicId: result.public_id,
-    provider: 'cloudinary',
-  };
 };
 
 /**
  * Delete a file from Cloudinary by public ID.
  * No-op if using local storage.
  */
-const deleteFile = async (publicId) => {
+const deleteFile = async (publicId, options = {}) => {
   if (!isCloudinaryConfigured() || !publicId) return;
-  await cloudinary.uploader.destroy(publicId);
+  await cloudinary.uploader.destroy(publicId, options);
 };
 
-module.exports = { uploadFile, deleteFile, isCloudinaryConfigured };
+module.exports = { uploadFile, deleteFile, getSignedDownloadUrl, isCloudinaryConfigured };

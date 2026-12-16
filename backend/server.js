@@ -6,6 +6,8 @@
 require('dotenv').config();
 
 const http = require('http');
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -15,6 +17,7 @@ const rateLimit = require('express-rate-limit');
 const { Server } = require('socket.io');
 
 const connectDB = require('./config/db');
+const AppError = require('./utils/AppError');
 // Register ALL Mongoose schemas before any route handlers run
 require('./models/index');
 const registerSocketHandlers = require('./socket');
@@ -25,12 +28,42 @@ const registerSocketHandlers = require('./socket');
 const app = express();
 const server = http.createServer(app);
 
+// Configure trust proxy only when running behind a reverse proxy (e.g. Render, Railway, Nginx)
+if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
+// ──────────────────────────────────────────────
+// Strict CORS Allowlist
+// ──────────────────────────────────────────────
+const buildAllowedOrigins = () => {
+  const configured = [
+    process.env.CLIENT_URL,
+    ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
+  ]
+    .map((origin) => origin && origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  return configured.length > 0 ? configured : ['http://localhost:5173'];
+};
+
+const corsOriginCheck = (origin, callback) => {
+  // Allow same-origin / server-to-server / curl requests with no Origin header
+  if (!origin) return callback(null, true);
+  const normalized = origin.trim().replace(/\/+$/, '');
+  const allowed = buildAllowedOrigins();
+  if (allowed.includes(normalized)) {
+    return callback(null, true);
+  }
+  return callback(new AppError(`CORS policy: origin ${origin} is not allowed`, 403));
+};
+
 // ──────────────────────────────────────────────
 // Socket.io Setup
 // ──────────────────────────────────────────────
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: corsOriginCheck,
     methods: ['GET', 'POST'],
     credentials: true,
   },
@@ -51,7 +84,7 @@ app.use(
 // CORS must run BEFORE rate limiters so 429 responses still include CORS headers
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: corsOriginCheck,
     credentials: true, // required for httpOnly cookie exchange
   })
 );
@@ -87,8 +120,21 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
-// Serve uploaded files (local fallback storage)
-app.use('/uploads', express.static('uploads'));
+// Serve ONLY public user avatars from /uploads; private task attachments must go
+// through the authenticated /api/tasks/:taskId/files/:fileId/download endpoint.
+const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
+app.get('/uploads/:filename', (req, res, next) => {
+  const safeName = path.basename(req.params.filename || '');
+  if (!safeName.startsWith('avatar-')) {
+    return next(new AppError('Direct access to private attachments is forbidden.', 403));
+  }
+  const resolved = path.resolve(UPLOADS_DIR, safeName);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
+    return next(new AppError('File not found', 404));
+  }
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  return res.sendFile(resolved);
+});
 
 // ──────────────────────────────────────────────
 // Routes
@@ -127,38 +173,40 @@ const cron = require('node-cron');
 const { Task } = require('./models/Task.model');
 const { createAndEmitNotification } = require('./services/notification.service');
 
-cron.schedule('0 8 * * *', async () => {
-  try {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const startOfTomorrow = new Date(tomorrow.setHours(0, 0, 0, 0));
-    const endOfTomorrow = new Date(tomorrow.setHours(23, 59, 59, 999));
+if (process.env.NODE_ENV !== 'test') {
+  cron.schedule('0 8 * * *', async () => {
+    try {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const startOfTomorrow = new Date(tomorrow.setHours(0, 0, 0, 0));
+      const endOfTomorrow = new Date(tomorrow.setHours(23, 59, 59, 999));
 
-    const tasks = await Task.find({
-      deadline: { $gte: startOfTomorrow, $lte: endOfTomorrow },
-      status: { $ne: 'completed' },
-      isArchived: false,
-      assignedTo: { $exists: true, $ne: null },
-    });
+      const tasks = await Task.find({
+        deadline: { $gte: startOfTomorrow, $lte: endOfTomorrow },
+        status: { $ne: 'completed' },
+        isArchived: false,
+        assignedTo: { $exists: true, $ne: null },
+      });
 
-    for (const task of tasks) {
-      try {
-        await createAndEmitNotification(app.get('io'), {
-          recipient: task.assignedTo,
-          actor: task.createdBy || null,
-          type: 'deadline_approaching',
-          message: `Reminder: Task "${task.title}" is due tomorrow!`,
-          link: `/app/projects/${task.project}`,
-          meta: { project: task.project, task: task._id },
-        });
-      } catch (itemErr) {
-        console.error(`Cron reminder failed for task ${task._id}:`, itemErr.message);
+      for (const task of tasks) {
+        try {
+          await createAndEmitNotification(app.get('io'), {
+            recipient: task.assignedTo,
+            actor: task.createdBy || null,
+            type: 'deadline_approaching',
+            message: `Reminder: Task "${task.title}" is due tomorrow!`,
+            link: `/app/projects/${task.project}`,
+            meta: { project: task.project, task: task._id },
+          });
+        } catch (itemErr) {
+          console.error(`Cron reminder failed for task ${task._id}:`, itemErr.message);
+        }
       }
+    } catch (err) {
+      console.error('Cron job error:', err);
     }
-  } catch (err) {
-    console.error('Cron job error:', err);
-  }
-});
+  });
+}
 
 // ──────────────────────────────────────────────
 // 404 Handler
@@ -211,4 +259,8 @@ const startServer = async () => {
   });
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, server, startServer };

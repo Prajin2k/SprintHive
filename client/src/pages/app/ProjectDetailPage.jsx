@@ -40,14 +40,19 @@ const ProjectDetailPage = () => {
 
   const handleDownloadReport = async () => {
     try {
-      const res = await api.get(`/projects/${projectId}/report`, { responseType: 'blob' });
+      const res = await api.get(`/projects/${projectId}/report?format=pdf`, {
+        responseType: 'blob',
+        headers: { Accept: 'application/pdf' },
+      });
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `Project_${name}_Report.pdf`);
+      const safeName = String(name || 'Project').replace(/[^a-zA-Z0-9._-]+/g, '_');
+      link.setAttribute('download', `Project_${safeName}_Report.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Report download error:', err);
     }

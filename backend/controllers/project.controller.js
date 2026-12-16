@@ -127,6 +127,14 @@ const removeMember = asyncHandler(async (req, res) => {
 
 const PDFDocument = require('pdfkit');
 
+const sanitizeReportFilename = (name) => {
+  const cleaned = String(name || 'Project')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return `Project_${cleaned || 'Project'}_Report.pdf`;
+};
+
 const getProjectReport = asyncHandler(async (req, res) => {
   const project = await Project.findById(req.params.projectId).populate('manager', 'name email');
   if (!project) throw new AppError('Project not found', 404);
@@ -138,10 +146,12 @@ const getProjectReport = asyncHandler(async (req, res) => {
     isArchived: false,
   });
 
-  if (req.headers.accept?.includes('application/pdf') || req.query.format === 'pdf' || req.headers['response-type'] === 'blob') {
+  if (req.query.format === 'pdf' || req.headers.accept?.includes('application/pdf')) {
+    const safeFilename = sanitizeReportFilename(project.name);
     const doc = new PDFDocument({ margin: 50 });
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=Project_${project.name}_Report.pdf`);
+    res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
 
     doc.pipe(res);
 
