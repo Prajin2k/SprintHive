@@ -10,6 +10,7 @@ import {
   BarChart2,
   Activity,
   Settings,
+  UserCog,
   LogOut,
   Menu,
   X,
@@ -102,6 +103,24 @@ export default function AppShell() {
           Settings
         </p>
         <NavLink
+          to="/app/settings"
+          end
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${
+              isActive
+                ? 'bg-brand-500/15 text-white border border-brand-500/20'
+                : 'text-surface-300 hover:text-white hover:bg-surface-800'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <UserCog size={17} className={isActive ? 'text-brand-400' : 'text-surface-400 group-hover:text-surface-200'} />
+              <span>Account Settings</span>
+            </>
+          )}
+        </NavLink>
+        <NavLink
           to="/app/settings/organization"
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${
@@ -123,7 +142,7 @@ export default function AppShell() {
       {/* Bottom user section */}
       <div className="p-3 border-t border-surface-600 flex-shrink-0">
         <div className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-surface-800 transition-colors group cursor-pointer"
-             onClick={() => navigate('/app/profile')}>
+             onClick={() => navigate('/app/settings')}>
           {/* Avatar */}
           <div className="w-8 h-8 rounded-lg overflow-hidden bg-brand-500/20 border border-brand-500/30 flex items-center justify-center text-sm font-bold text-brand-300 flex-shrink-0">
             {user?.avatar ? (
@@ -210,9 +229,9 @@ export default function AppShell() {
             <GlobalSearch />
             <NotificationBell />
             <button
-              onClick={() => navigate('/app/profile')}
+              onClick={() => navigate('/app/settings')}
               className="w-8 h-8 rounded-lg overflow-hidden bg-brand-500/20 border border-brand-500/30 hover:border-brand-400 transition-all duration-150 flex items-center justify-center text-sm font-bold text-brand-300"
-              title="Profile"
+              title="Account Settings"
             >
               {user?.avatar ? (
                 <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" />

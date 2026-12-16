@@ -490,3 +490,28 @@ exports.uploadAvatar = asyncHandler(async (req, res) => {
     user: sanitizeUser(user),
   });
 });
+
+// ─────────────────────────────────────────────────────────────────
+// 13. REMOVE AVATAR (protected)
+// ─────────────────────────────────────────────────────────────────
+exports.removeAvatar = asyncHandler(async (req, res) => {
+  const existing = await User.findById(req.user.id);
+  if (!existing) throw new AppError('User not found.', 404);
+
+  if (existing.avatar && existing.avatar.startsWith('/uploads/avatar-')) {
+    const fs = require('fs');
+    const path = require('path');
+    const safeName = path.basename(existing.avatar);
+    const localPath = path.resolve(__dirname, '..', 'uploads', safeName);
+    fs.unlink(localPath, () => {});
+  }
+
+  existing.avatar = '';
+  await existing.save({ validateBeforeSave: false });
+
+  res.status(200).json({
+    success: true,
+    message: 'Avatar removed.',
+    user: sanitizeUser(existing),
+  });
+});

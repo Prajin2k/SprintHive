@@ -114,7 +114,7 @@ const CalendarPage = () => {
           .rbc-header { border-bottom: 1px solid #334155 !important; padding: 10px; font-weight: 600; color: #94a3b8; }
           .rbc-month-view { border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
           .rbc-day-bg { border-left: 1px solid #334155; border-bottom: 1px solid #334155; }
-          .rbc-off-range-bg { bg: #0f172a; }
+          .rbc-off-range-bg { background: #0f172a; }
           .rbc-today { background-color: rgba(249, 115, 22, 0.1); }
           .rbc-event { padding: 2px 6px; }
           .rbc-btn-group button { color: #f8fafc; border-color: #334155; background: #1e293b; }

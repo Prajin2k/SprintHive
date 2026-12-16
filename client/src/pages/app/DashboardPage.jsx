@@ -22,6 +22,7 @@ const DashboardPage = () => {
 
   const [activities, setActivities] = useState([]);
   const [myTasks, setMyTasks] = useState([]);
+  const [myTaskSummary, setMyTaskSummary] = useState({ total: 0, dueToday: 0, overdue: 0, completed: 0 });
   const [pageLoading, setPageLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -89,11 +90,17 @@ const DashboardPage = () => {
     let cancelled = false;
     const loadMyTasks = async () => {
       try {
+        const now = new Date();
+        const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
+        const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString();
         const res = await api.get('/my-tasks', {
-          params: { orgId: activeOrg._id, limit: 10 },
+          params: { orgId: activeOrg._id, limit: 10, dayStart, dayEnd },
         });
         if (cancelled) return;
         const tasks = res.data?.data || [];
+        if (res.data?.summary) {
+          setMyTaskSummary(res.data.summary);
+        }
         // Show non-completed or deadline-bearing tasks, sorted by deadline
         const filtered = tasks.filter((t) => t.deadline || t.status !== 'completed');
         filtered.sort((a, b) => {
@@ -116,18 +123,9 @@ const DashboardPage = () => {
     progress: p.progress ?? 0,
   }));
 
-  const myTasksToday = myTasks.filter((t) => {
-    if (!t.deadline) return false;
-    const d = new Date(t.deadline);
-    const now = new Date();
-    return d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate();
-  }).length;
+  const myTasksToday = myTaskSummary.dueToday;
 
-  const overdueCount = analytics.overdueTasks ?? myTasks.filter(
-    (t) => t.deadline && new Date(t.deadline) < new Date() && t.status !== 'completed'
-  ).length;
+  const overdueCount = analytics.overdueTasks ?? myTaskSummary.overdue;
 
   const completedCount = analytics.completedTasks ?? 0;
   const teamMemberCount = activeOrg?.members?.length || 0;

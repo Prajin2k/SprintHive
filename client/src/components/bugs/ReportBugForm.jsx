@@ -1,9 +1,10 @@
 import React from 'react';
+import { useDispatch } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import toast from 'react-hot-toast';
-import api from '../../services/api';
+import { reportBug } from '../../store/slices/bugSlice';
 
 const schema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters'),
@@ -13,18 +14,19 @@ const schema = z.object({
 });
 
 const ReportBugForm = ({ projectId, onCancel, onSubmitted }) => {
+  const dispatch = useDispatch();
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { priority: 'medium' }
   });
 
   const onSubmit = async (data) => {
-    try {
-      const res = await api.post(`/projects/${projectId}/bugs`, data);
+    const result = await dispatch(reportBug({ projectId, data }));
+    if (reportBug.fulfilled.match(result)) {
       toast.success('Bug reported successfully');
-      onSubmitted(res.data?.data || res.data);
-    } catch (err) {
-      toast.error('Failed to report bug');
+      onSubmitted?.(result.payload);
+    } else {
+      toast.error(result.payload?.message || 'Failed to report bug');
     }
   };
 

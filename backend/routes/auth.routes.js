@@ -126,13 +126,14 @@ router.get('/me', protect, authController.getMe);
 // Update profile (name, preferences)
 router.patch('/me', protect, updateMeValidation, validate, authController.updateMe);
 
-// Upload avatar
+// Upload / remove avatar
 router.post(
   '/profile-picture',
   protect,
   upload.single('avatar'),
   authController.uploadAvatar
 );
+router.delete('/profile-picture', protect, authController.removeAvatar);
 
 // Change password (while logged in)
 router.post('/change-password', protect, changePasswordValidation, validate, authController.changePassword);

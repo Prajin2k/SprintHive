@@ -22,7 +22,6 @@ import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx';
 // App pages
 import AppShell from './components/layout/AppShell.jsx';
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
-import ProfilePage from './pages/app/ProfilePage.jsx';
 import OnboardingPage from './pages/app/OnboardingPage.jsx';
 import OrgSettingsPage from './pages/app/OrgSettingsPage.jsx';
 import AcceptInvitePage from './pages/app/AcceptInvitePage.jsx';
@@ -47,7 +46,14 @@ function GuestRoute({ children }) {
 }
 
 function OnboardingGate({ children }) {
+  const dispatch = useDispatch();
   const { hasOrgs, isLoading, hasFetchedOnce } = useOrg();
+
+  useEffect(() => {
+    if (!hasFetchedOnce && !isLoading) {
+      dispatch(fetchMyOrgs());
+    }
+  }, [hasFetchedOnce, isLoading, dispatch]);
 
   if (isLoading || !hasFetchedOnce) {
     return (
@@ -142,7 +148,7 @@ export default function App() {
       <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
 
       {/* ── Standalone protected pages (own layout) ─────────── */}
-      <Route path="/app/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+      <Route path="/app/profile" element={<ProtectedRoute><Navigate to="/app/settings" replace /></ProtectedRoute>} />
       <Route
         path="/app/onboarding"
         element={

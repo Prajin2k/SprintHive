@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DndContext, closestCorners, DragOverlay } from '@dnd-kit/core';
+import { DndContext, closestCorners, DragOverlay, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import useAuth from '../../hooks/useAuth';
 import { useProject } from '../../hooks/useProject';
 import { useTask } from '../../hooks/useTask';
@@ -24,6 +24,10 @@ const KanbanBoard = ({ projectId }) => {
   const { userOrgRole } = useOrg();
   const [activeTask, setActiveTask] = useState(null);
   const [selectedTask, setSelectedTask] = useState(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+  );
 
   const canDragTask = (task) =>
     canUpdateTaskForProject(userOrgRole, user?._id, activeProject, task);
@@ -68,6 +72,7 @@ const KanbanBoard = ({ projectId }) => {
   return (
     <div className="h-full w-full overflow-x-auto p-6 bg-surface-900/50">
       <DndContext 
+        sensors={sensors}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}

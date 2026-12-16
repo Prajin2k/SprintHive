@@ -46,9 +46,9 @@ const BugTable = ({ bugs, onStatusChange }) => {
                 <td className="p-4">
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-surface-600 flex items-center justify-center text-xs overflow-hidden">
-                      {bug.reporter?.avatar ? <img src={bug.reporter.avatar} className="w-full h-full object-cover" /> : 'U'}
+                      {(bug.reportedBy?.avatar || bug.reporter?.avatar) ? <img src={bug.reportedBy?.avatar || bug.reporter?.avatar} className="w-full h-full object-cover" /> : (bug.reportedBy?.initials || bug.reportedBy?.name?.[0] || 'U')}
                     </div>
-                    <span className="text-surface-300">{bug.reporter?.name}</span>
+                    <span className="text-surface-300">{bug.reportedBy?.name || bug.reporter?.name || 'Unknown'}</span>
                   </div>
                 </td>
                 <td className="p-4 text-surface-400">{format(new Date(bug.createdAt), 'MMM d, yyyy')}</td>

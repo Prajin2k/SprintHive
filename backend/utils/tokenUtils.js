@@ -24,7 +24,7 @@ const generateAccessToken = (payload) => {
  * Payload: { id } only — smallest possible surface
  */
 const generateRefreshToken = (payload) => {
-  return jwt.sign({ id: payload.id }, process.env.JWT_REFRESH_SECRET, {
+  return jwt.sign({ id: payload.id, jti: crypto.randomUUID() }, process.env.JWT_REFRESH_SECRET, {
     expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
     issuer: 'sprint-hive',
   });

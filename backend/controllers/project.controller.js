@@ -38,9 +38,9 @@ const getProjects = asyncHandler(async (req, res) => {
   const { orgId } = req.query;
   if (!orgId) throw new AppError('orgId query is required', 400);
 
-  // req.userOrgRole set by requireOrgRole
+  // req.userOrgRole set by requireOrgRole — align with requireProjectRole({ mustBeProjectMember: true })
   const filter = { organization: orgId, isArchived: false };
-  if (req.userOrgRole === 'developer') {
+  if (!['owner', 'manager'].includes(req.userOrgRole)) {
     filter.members = req.user.id;
   }
 
@@ -100,11 +100,23 @@ const addMember = asyncHandler(async (req, res) => {
   const { userId } = req.body;
   if (!userId) throw new AppError('userId is required', 400);
 
-  // Only org members can be added to a project
-  const org = await Organization.findById(req.project.organization).select('members');
-  const isOrgMember = org?.members.some((m) => m.user.toString() === userId.toString());
-  if (!isOrgMember) {
-    throw new AppError('User must be a member of the organization first.', 400);
+  // Only active org members can be added to a project
+  const { OrganizationMember } = require('../models/OrganizationMember.model');
+  const memberDoc = await OrganizationMember.findOne({
+    organization: req.project.organization,
+    user: userId,
+  }).select('status');
+
+  if (memberDoc) {
+    if (memberDoc.status !== 'active') {
+      throw new AppError('User must be an active member of the organization first.', 400);
+    }
+  } else {
+    const org = await Organization.findById(req.project.organization).select('members');
+    const isOrgMember = org?.members.some((m) => m.user.toString() === userId.toString());
+    if (!isOrgMember) {
+      throw new AppError('User must be a member of the organization first.', 400);
+    }
   }
 
   const project = await Project.findByIdAndUpdate(
