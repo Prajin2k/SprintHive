@@ -253,6 +253,16 @@ describe('Phase 1 Security & Functionality Regression Suite', () => {
       headers: { Authorization: `Bearer ${tokenA}` },
     });
     assert.equal(invalidIdRes.status, 422);
+
+    // Oversized upload (>10 MB) returns 413 Payload Too Large
+    const bigForm = new FormData();
+    bigForm.append('file', new Blob([Buffer.alloc(10 * 1024 * 1024 + 512, 65)], { type: 'text/plain' }), 'too-big.txt');
+    const bigRes = await fetch(`${baseUrl}/api/tasks/${taskA._id}/files`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenA}` },
+      body: bigForm,
+    });
+    assert.equal(bigRes.status, 413);
   });
 
   it('exports valid PDF binary with sanitized Content-Disposition and blocks unauthorized users', async () => {

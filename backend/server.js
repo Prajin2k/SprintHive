@@ -228,8 +228,17 @@ app.use((req, res) => {
 // ──────────────────────────────────────────────
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Internal Server Error';
+
+  if (err.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      statusCode = 413;
+      message = 'File is too large. Maximum allowed size is 10 MB.';
+    } else {
+      statusCode = 400;
+    }
+  }
 
   // Only log unexpected server errors (status >= 500). Expected auth failures
   // such as missing/invalid/expired refresh tokens (401) are considered normal
