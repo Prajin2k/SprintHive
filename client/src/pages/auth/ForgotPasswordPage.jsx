@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import toast from 'react-hot-toast';
 import { Send, ArrowLeft, Mail } from 'lucide-react';
 
 import AuthLayout from '../../components/auth/AuthLayout';
@@ -48,11 +47,11 @@ export default function ForgotPasswordPage() {
           <p className="text-surface-300 text-sm leading-relaxed mb-6">
             If an account exists for{' '}
             <span className="text-white font-semibold">{getValues('email')}</span>,
-            we've sent a password reset link. It expires in{' '}
+            we&apos;ve sent a password reset link. It expires in{' '}
             <span className="text-white font-semibold">1 hour</span>.
           </p>
           <div className="rounded-2xl border border-surface-600 bg-surface-800/50 p-4 text-xs text-surface-400 mb-8">
-            Don't see it? Check your spam folder.
+            Don&apos;t see it? Check your spam folder.
           </div>
           <Link to="/login" className="btn-secondary">
             <ArrowLeft size={15} /> Back to Login

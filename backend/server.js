@@ -120,6 +120,12 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
+// Prevent search engines from indexing API or uploaded file endpoints
+app.use(['/api', '/uploads'], (req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 // Serve ONLY public user avatars from /uploads; private task attachments must go
 // through the authenticated /api/tasks/:taskId/files/:fileId/download endpoint.
 const UPLOADS_DIR = path.resolve(__dirname, 'uploads');

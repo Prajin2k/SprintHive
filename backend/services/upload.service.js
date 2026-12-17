@@ -7,6 +7,7 @@
 const cloudinary = require('cloudinary').v2;
 const fs = require('fs');
 const path = require('path');
+const AppError = require('../utils/AppError');
 
 const isCloudinaryConfigured = () =>
   !!(
@@ -31,7 +32,16 @@ if (isCloudinaryConfigured()) {
  */
 const uploadFile = async (localFilePath, folder = 'sprint-hive', options = {}) => {
   if (!isCloudinaryConfigured()) {
-    // Return relative URL for local disk storage
+    if (process.env.NODE_ENV === 'production') {
+      if (localFilePath) {
+        fs.unlink(localFilePath, () => {});
+      }
+      throw new AppError(
+        'File storage is not configured on this server. Please configure Cloudinary.',
+        503
+      );
+    }
+    // Return relative URL for local disk storage in development/test only
     const relativePath = path.relative(
       path.join(__dirname, '..'),
       localFilePath

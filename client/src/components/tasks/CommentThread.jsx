@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { socket } from '../../services/socket';
 import api from '../../services/api';
 
-const CommentThread = ({ taskId, projectId }) => {
+const CommentThread = ({ taskId }) => {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState('');
 
@@ -12,7 +12,7 @@ const CommentThread = ({ taskId, projectId }) => {
       try {
         const res = await api.get(`/tasks/${taskId}/comments`);
         setComments(res.data?.data || res.data || []);
-      } catch (err) {
+      } catch {
         console.error('Failed to load comments');
       }
     };
