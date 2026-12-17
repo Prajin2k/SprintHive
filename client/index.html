@@ -2,17 +2,58 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="application-name" content="Sprint Hive" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Sprint Hive — The modern SaaS project management platform. Manage sprints, tasks, and teams with real-time collaboration." />
-    <meta name="keywords" content="project management, sprint, kanban, saas, team collaboration, agile" />
-    <meta name="theme-color" content="#5B5FFF" />
+    <meta name="robots" content="index, follow" />
+
+    <title>SprintHive — Agile Project Management &amp; Team Collaboration</title>
+    <meta name="application-name" content="SprintHive" />
+    <meta name="description" content="SprintHive brings projects, tasks and teams together in one collaborative workspace. Plan sprints, manage Kanban boards, track bugs, and deliver projects with confidence." />
+    <meta name="keywords" content="SprintHive, agile project management, kanban board, sprint planning, team collaboration, bug tracking, task management" />
+    <meta name="author" content="Prajin M" />
+    <meta name="theme-color" content="#0B1120" />
+
+    <!-- Favicon Suite -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <!-- Open Graph -->
-    <meta property="og:title" content="Sprint Hive — Project Management for Modern Teams" />
-    <meta property="og:description" content="Kanban boards, sprint planning, bug tracking, real-time collaboration. Built for engineering teams." />
+    <meta property="og:site_name" content="SprintHive" />
+    <meta property="og:title" content="SprintHive — Agile Project Management &amp; Team Collaboration" />
+    <meta property="og:description" content="Plan. Collaborate. Deliver. SprintHive brings projects, tasks and teams together in one collaborative workspace." />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SprintHive — Plan. Collaborate. Deliver." />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SprintHive — Agile Project Management &amp; Team Collaboration" />
+    <meta name="twitter:description" content="Plan. Collaborate. Deliver. Agile project management, Kanban boards, sprint planning, and real-time team collaboration." />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <!-- Structured Data (SoftwareApplication + Creator Person) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "SprintHive",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "description": "SprintHive is an agile project management and real-time team collaboration platform with Kanban boards, sprint planning, bug tracking, labels, and analytics.",
+        "codeRepository": "https://github.com/Prajin2k/SprintHive",
+        "creator": {
+          "@type": "Person",
+          "name": "Prajin M",
+          "alternateName": "Prajin",
+          "jobTitle": "Software & AI Developer",
+          "url": "https://prajindev.vercel.app/"
+        }
+      }
+    </script>
 
     <!-- Preconnect to Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,11 +62,23 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-
-    <title>Sprint Hive</title>
   </head>
-  <body class="bg-surface-900 text-white antialiased">
-    <div id="root"></div>
+  <body class="bg-[#0B1120] text-white antialiased">
+    <div id="root">
+      <main style="max-width:72rem;margin:0 auto;padding:4rem 1.5rem;font-family:Inter,system-ui,sans-serif;color:#f8fafc;">
+        <h1>SprintHive — Plan. Collaborate. Deliver.</h1>
+        <p>SprintHive brings projects, tasks and teams together in one collaborative workspace. Plan your work, track progress and deliver projects with confidence.</p>
+        <ul>
+          <li>Interactive Kanban Boards &amp; Sprint Planning</li>
+          <li>Task Management, Organization Labels &amp; Bug Tracking</li>
+          <li>Real-Time Socket.io Notifications &amp; Role-Based Access Control</li>
+          <li>Analytics &amp; Project PDF Reports</li>
+        </ul>
+        <footer>
+          <p>Built by <a href="https://prajindev.vercel.app/">Prajin M</a> — Software &amp; AI Developer</p>
+        </footer>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

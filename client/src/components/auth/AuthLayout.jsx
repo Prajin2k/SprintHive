@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../common/BrandLogo';
 import { Zap, BarChart2, Bell, Shield } from 'lucide-react';
 
 const features = [
@@ -27,11 +27,8 @@ export default function AuthLayout({ children, title, subtitle }) {
              style={{ background: 'radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%)' }} />
 
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-3 z-10 relative w-fit group">
-          <img src={logoIcon} alt="Sprint Hive" className="h-10 w-10 object-contain flex-shrink-0" />
-          <span className="font-extrabold text-2xl tracking-tight text-white">
-            Sprint<span className="bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">Hive</span>
-          </span>
+        <Link to="/" className="z-10 relative w-fit group">
+          <BrandLogo variant="full" size="md" />
         </Link>
 
         {/* Tagline */}
@@ -58,17 +55,19 @@ export default function AuthLayout({ children, title, subtitle }) {
         </div>
 
         {/* Footer */}
-        <p className="text-surface-500 text-xs z-10 relative">© {new Date().getFullYear()} Sprint Hive</p>
+        <p className="text-surface-400 text-xs z-10 relative">
+          © {new Date().getFullYear()} SprintHive · Built by{' '}
+          <a href="https://prajindev.vercel.app/" target="_blank" rel="noreferrer" className="text-amber-400 hover:underline">
+            Prajin M
+          </a>
+        </p>
       </div>
 
       {/* ── Right form panel ────────────────────────────────── */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         {/* Mobile logo */}
-        <Link to="/" className="flex items-center gap-2.5 mb-8 lg:hidden">
-          <img src={logoIcon} alt="Sprint Hive" className="w-9 h-9 object-contain" />
-          <span className="font-extrabold text-xl tracking-tight text-white">
-            Sprint<span className="bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">Hive</span>
-          </span>
+        <Link to="/" className="mb-8 lg:hidden group">
+          <BrandLogo variant="compact" size="sm" />
         </Link>
 
         <div className="w-full max-w-md">

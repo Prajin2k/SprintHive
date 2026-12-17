@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -7,7 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useOrg } from '../../hooks/useOrg';
 import { fetchAnalytics, selectAnalytics } from '../../store/slices/analyticsSlice';
 import api from '../../services/api';
-import emptyStateImg from '../../assets/empty_state.png';
+import emptyStateImg from '../../assets/empty_state.webp';
 
 const DashboardPage = () => {
   const navigate = useNavigate();
@@ -15,7 +15,7 @@ const DashboardPage = () => {
   const { user } = useAuth();
   const {
     activeOrg, isLoading: orgLoading, hasFetchedOnce, hasOrgs,
-    canCreateProject, canInviteMembers, canCreateTask, canManageSprints, canReportBug, userOrgRole,
+    canCreateProject, canInviteMembers, canCreateTask, canManageSprints, canReportBug,
   } = useOrg();
   const analytics = useSelector(selectAnalytics);
   const analyticsLoading = analytics.isLoading;

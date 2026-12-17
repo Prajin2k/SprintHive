@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, LayoutDashboard } from 'lucide-react';
-import logoIcon from '../assets/logo_icon.png';
+import BrandLogo from '../components/common/BrandLogo';
 
 export default function NotFoundPage() {
   return (
@@ -30,24 +30,8 @@ export default function NotFoundPage() {
         }}
       >
         {/* Brand header */}
-        <div className="flex items-center justify-center gap-3 mb-10">
-          <img
-            src={logoIcon}
-            alt="Sprint Hive logo"
-            className="w-9 h-9 object-contain"
-            style={{ filter: 'drop-shadow(0 0 8px rgba(91,95,255,0.5))' }}
-          />
-          <span
-            className="text-xl font-bold tracking-tight"
-            style={{
-              background: 'linear-gradient(135deg, #F8FAFC 0%, #94A3B8 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}
-          >
-            Sprint Hive
-          </span>
+        <div className="flex items-center justify-center mb-10 group">
+          <BrandLogo variant="compact" size="md" />
         </div>
 
         {/* Large gradient 404 */}
@@ -79,7 +63,7 @@ export default function NotFoundPage() {
 
         {/* Description */}
         <p className="text-surface-300 text-sm sm:text-base leading-relaxed max-w-sm mx-auto mb-10">
-          The page you're looking for doesn't exist or may have been moved.
+          The page you&apos;re looking for doesn&apos;t exist or may have been moved.
         </p>
 
         {/* CTA Buttons */}

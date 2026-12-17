@@ -6,7 +6,7 @@ import { CheckCircle, XCircle } from 'lucide-react';
 import authService from '../../services/authService';
 import { setCredentials } from '../../store/slices/authSlice';
 import { fetchMyOrgs } from '../../store/slices/orgSlice';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLoader from '../../components/common/BrandLoader';
 
 const STATE = { loading: 'loading', success: 'success', error: 'error' };
 
@@ -55,7 +55,9 @@ export default function VerifyEmailPage() {
               if (isMountedRef.current) navigate(hasOrgs ? '/app' : '/app/onboarding', { replace: true });
             }, 2000);
           }
-        } catch (_) {}
+        } catch {
+          // Non-fatal org preload failure
+        }
       })();
       return;
     }
@@ -93,7 +95,9 @@ export default function VerifyEmailPage() {
               navigate(hasOrgs ? '/app' : '/app/onboarding', { replace: true });
             }, 2000);
           }
-        } catch (_) {}
+        } catch {
+          // Non-fatal org preload failure
+        }
       })
       .catch((err) => {
         // Ignore duplicate errors arriving after a success
@@ -120,20 +124,7 @@ export default function VerifyEmailPage() {
       <div className="relative z-10 w-full max-w-md text-center animate-fade-in">
         {/* Loading state */}
         {state === STATE.loading && (
-          <div className="flex flex-col items-center gap-6">
-            {/* Premium loading animation */}
-            <div className="relative w-20 h-20">
-              <div className="absolute inset-0 rounded-full border-2 border-brand-500/20" />
-              <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-brand-500 animate-spin" />
-              <div className="absolute inset-3 rounded-full flex items-center justify-center">
-                <img src={logoIcon} alt="Sprint Hive" className="w-10 h-10 object-contain" />
-              </div>
-            </div>
-            <div>
-              <p className="text-white font-semibold mb-1">Verifying your email…</p>
-              <p className="text-surface-400 text-sm">Please wait a moment</p>
-            </div>
-          </div>
+          <BrandLoader label="Verifying your email…" />
         )}
 
         {/* Success state */}

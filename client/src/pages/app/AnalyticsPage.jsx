@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   PieChart,
@@ -14,7 +14,7 @@ import {
 } from 'recharts';
 import { fetchAnalytics, selectAnalytics } from '../../store/slices/analyticsSlice';
 import { useOrg } from '../../hooks/useOrg';
-import emptyStateImg from '../../assets/empty_state.png';
+import emptyStateImg from '../../assets/empty_state.webp';
 
 const STATUS_LABELS = {
   backlog: 'Backlog',

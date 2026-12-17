@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Outlet, NavLink, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import toast from 'react-hot-toast';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -24,7 +23,7 @@ import { logoutUser } from '../../store/slices/authSlice';
 import OrgSwitcher from './OrgSwitcher';
 import NotificationBell from './NotificationBell';
 import GlobalSearch from './GlobalSearch';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../common/BrandLogo';
 
 /* ── Nav item definition ──────────────────────────────────────────── */
 const NAV_ITEMS = [
@@ -64,7 +63,7 @@ export default function AppShell() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { activeOrg, userOrgRole } = useOrg();
+  const { userOrgRole } = useOrg();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -76,11 +75,10 @@ export default function AppShell() {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo area */}
-      <div className="px-4 pt-5 pb-3 flex items-center gap-2.5 flex-shrink-0">
-        <img src={logoIcon} alt="Sprint Hive" className="w-8 h-8 object-contain flex-shrink-0" />
-        <span className="font-bold text-sm text-white tracking-tight">
-          Sprint<span className="text-brand-400">Hive</span>
-        </span>
+      <div className="px-4 pt-5 pb-3 flex items-center flex-shrink-0">
+        <Link to="/app" className="group">
+          <BrandLogo variant="compact" size="sm" />
+        </Link>
       </div>
 
       {/* Org switcher */}
@@ -213,12 +211,9 @@ export default function AppShell() {
             <Menu size={20} />
           </button>
 
-          {/* Sprint Hive wordmark (mobile) */}
-          <Link to="/app" className="lg:hidden flex items-center gap-2">
-            <img src={logoIcon} alt="Sprint Hive" className="w-6 h-6 object-contain" />
-            <span className="text-sm font-bold">
-              Sprint<span className="text-brand-400">Hive</span>
-            </span>
+          {/* SprintHive wordmark (mobile) */}
+          <Link to="/app" className="lg:hidden flex items-center group">
+            <BrandLogo variant="compact" size="xs" />
           </Link>
 
           {/* Desktop: spacer */}
