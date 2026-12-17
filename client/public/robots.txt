@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /uploads/
+
+Sitemap: https://sprinthive.vercel.app/sitemap.xml

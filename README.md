@@ -84,6 +84,21 @@ npm run build --prefix client
 
 ---
 
+## Architecture & Security
+
+- **Frontend (`client/`):** React 18 SPA with Vite code-splitting (`React.lazy` routes + vendor chunks), Redux Toolkit state slices, Axios token-refresh interceptor, and Socket.IO client.
+- **Backend (`backend/`):** Node.js + Express REST API, Mongoose ODM on MongoDB Atlas, Socket.IO real-time server with JWT + room membership verification, Brevo HTTPS transactional email (`email.service.js`), and authenticated Cloudinary storage (`upload.service.js`).
+- **Security Controls:** Short-lived JWT access tokens with `httpOnly` refresh token rotation and reuse detection, strict CORS allowlisting, per-organization and per-project RBAC (`owner`, `manager`, `teamlead`, `developer`, `tester`), IDOR guards, rate limiting, Helmet headers, and `X-Robots-Tag: noindex, nofollow` on private/API routes.
+
+---
+
+## Deployment
+
+- **Frontend:** Deployed on **Vercel** (`Root Directory: client`, `Build Command: npm run build`, `Output Directory: dist`, `VITE_API_URL` pointing to the Render backend).
+- **Backend:** Deployed on **Render** (`render.yaml`, `Root Directory: backend`, `Start Command: npm start`, Health Check `/api/health`) backed by **MongoDB Atlas**, **Cloudinary**, and **Brevo HTTPS** email.
+
+---
+
 ## Author
 
 Built by **Prajin M** — Software & AI Developer  
@@ -93,4 +108,5 @@ Portfolio: [https://prajindev.vercel.app/](https://prajindev.vercel.app/)
 
 ## Live Demo
 
-Deployment is planned. The live application URL will be added once the production domain is configured.
+- **Production App:** [https://sprinthive.vercel.app](https://sprinthive.vercel.app)
+- **GitHub Repository:** [https://github.com/Prajin2k/SprintHive](https://github.com/Prajin2k/SprintHive)
