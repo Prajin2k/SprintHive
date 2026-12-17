@@ -80,11 +80,9 @@ const uploadFile = async (localFilePath, folder = 'sprint-hive', options = {}) =
 const getSignedDownloadUrl = (publicId, { resourceType = 'raw', deliveryType = 'authenticated', expiresInSeconds = 300 } = {}) => {
   if (!isCloudinaryConfigured() || !publicId) return null;
   const expiresAt = Math.floor(Date.now() / 1000) + expiresInSeconds;
-  return cloudinary.url(publicId, {
+  return cloudinary.utils.private_download_url(publicId, '', {
     resource_type: resourceType,
     type: deliveryType,
-    sign_url: true,
-    secure: true,
     expires_at: expiresAt,
   });
 };
