@@ -99,6 +99,14 @@ npm run build --prefix client
 
 ---
 
+## Known Limitations
+
+- **Render Free Tier Cold Starts:** Initial API requests after inactivity may experience cold-start latency.
+- **Cross-Site Refresh Cookies:** Because Vercel (`sprinthive.vercel.app`) and Render (`sprinthive-api.onrender.com`) use separate domains with `SameSite=None; Secure`, strict privacy browsers (e.g., Safari ITP) may block third-party cookies unless same-site custom subdomains or a reverse proxy are configured.
+- **Cloudinary Key Scope:** Standard Cloudinary Free keys use **Master Admin** / **Technical Admin** roles server-side (never exposed to the client) to support `create`, `read`, and `delete` operations.
+
+---
+
 ## Author
 
 Built by **Prajin M** — Software & AI Developer  
