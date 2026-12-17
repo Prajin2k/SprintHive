@@ -56,7 +56,7 @@ const uploadFile = async (localFilePath, folder = 'sprint-hive', options = {}) =
   try {
     const uploadOpts = {
       folder,
-      resource_type: 'auto',
+      resource_type: options.resourceType || 'auto',
       ...(options.accessType ? { type: options.accessType } : {}),
     };
     const result = await cloudinary.uploader.upload(localFilePath, uploadOpts);

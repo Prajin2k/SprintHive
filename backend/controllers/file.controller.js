@@ -37,6 +37,7 @@ const uploadFile = asyncHandler(async (req, res) => {
   try {
     uploaded = await uploadToStorage(file.path, 'sprint-hive/attachments', {
       accessType: 'authenticated',
+      resourceType: type === 'image' ? 'image' : 'raw',
     });
   } catch (err) {
     fs.unlink(file.path, () => {});
