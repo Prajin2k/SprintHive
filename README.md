@@ -62,7 +62,7 @@ npm install --prefix client
 
 ### 3. Configure Environment Variables
 
-Copy `backend/.env.example` to `backend/.env` and configure MongoDB, JWT secrets, `CLIENT_URL`, SMTP, and optional Cloudinary credentials. Never commit `.env` files or secrets.
+Copy `backend/.env.example` to `backend/.env` and configure MongoDB, JWT secrets, `CLIENT_URL`, email delivery (`EMAIL_PROVIDER=brevo` with `BREVO_API_KEY`, `EMAIL_FROM_NAME`, and `EMAIL_FROM` for Render Free HTTPS email, or `EMAIL_PROVIDER=smtp`), and Cloudinary credentials. Never commit `.env` files or secrets.
 
 ### 4. Run Locally
 

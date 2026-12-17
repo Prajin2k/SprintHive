@@ -3,7 +3,9 @@
  * Entry point for the Express + Socket.io server
  */
 
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'test') {
+  require('dotenv').config();
+}
 
 const http = require('http');
 const path = require('path');

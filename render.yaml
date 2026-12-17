@@ -30,6 +30,14 @@ services:
         sync: false
       - key: COOKIE_SAME_SITE
         value: none
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: SprintHive
+      - key: EMAIL_FROM
+        sync: false
       - key: EMAIL_HOST
         sync: false
       - key: EMAIL_PORT
@@ -39,8 +47,6 @@ services:
       - key: EMAIL_PASS
         sync: false
       - key: EMAIL_SECURE
-        sync: false
-      - key: EMAIL_FROM
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
