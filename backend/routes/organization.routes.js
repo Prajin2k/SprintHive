@@ -127,4 +127,7 @@ router.delete(
   orgController.deleteOrganization
 );
 
+// Organization-scoped labels subroutes
+router.use('/:orgId/labels', require('./label.routes'));
+
 module.exports = router;

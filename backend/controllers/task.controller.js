@@ -4,6 +4,7 @@ const AppError = require('../utils/AppError');
 const { Task } = require('../models/Task.model');
 const { Sprint } = require('../models/Sprint.model');
 const { Project } = require('../models/Project.model');
+const { Label } = require('../models/Label.model');
 const { Activity } = require('../models/Activity.model');
 const { Notification } = require('../models/Notification.model');
 const { recalculateProgress } = require('../services/progress.service');
@@ -64,6 +65,20 @@ const createTask = asyncHandler(async (req, res) => {
     }
   }
 
+  // ── Validate labels belong to this organization ───────────────
+  if (Array.isArray(fields.labels) && fields.labels.length > 0) {
+    const uniqueIds = [...new Set(fields.labels.map(String))];
+    const validCount = await Label.countDocuments({
+      _id: { $in: uniqueIds },
+      organization: req.organization?._id,
+      isArchived: false,
+    });
+    if (validCount !== uniqueIds.length) {
+      throw new AppError('One or more labels do not belong to this organization', 400);
+    }
+    fields.labels = uniqueIds;
+  }
+
   const task = await Task.create({
     ...fields,
     project: projectId,
@@ -97,18 +112,24 @@ const createTask = asyncHandler(async (req, res) => {
 
   if (task.status !== 'backlog') await recalculateProgress(projectId);
 
-  res.status(201).json({ success: true, data: task });
+  const populatedTask = await Task.findById(task._id)
+    .populate('assignedTo', 'name email avatar initials')
+    .populate('labels')
+    .populate('createdBy', 'name');
+
+  res.status(201).json({ success: true, data: populatedTask });
 });
 
 const getTasks = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
-  const { status, sprint, assignee, priority } = req.query;
+  const { status, sprint, assignee, priority, label } = req.query;
 
   const filter = { project: projectId, isArchived: false };
   if (status) filter.status = status;
   if (sprint) filter.sprint = sprint === 'null' ? null : sprint;
   if (assignee) filter.assignedTo = assignee;
   if (priority) filter.priority = priority;
+  if (label && mongoose.Types.ObjectId.isValid(label)) filter.labels = label;
 
   const tasks = await Task.find(filter)
     .populate('assignedTo', 'name email avatar initials')
@@ -127,7 +148,12 @@ const getTask = asyncHandler(async (req, res) => {
     .populate('sprint');
 
   if (!task) throw new AppError('Task not found', 404);
-  res.status(200).json({ success: true, data: task });
+  const populatedTask = await Task.findById(task._id)
+    .populate('assignedTo', 'name email avatar initials')
+    .populate('labels')
+    .populate('createdBy', 'name');
+
+  res.status(200).json({ success: true, data: populatedTask });
 });
 
 const updateTask = asyncHandler(async (req, res) => {
@@ -160,6 +186,19 @@ const updateTask = asyncHandler(async (req, res) => {
     const sprint = await Sprint.findOne({ _id: req.body.sprint, project: projectId });
     if (!sprint) {
       throw new AppError('Invalid sprint for this project', 400);
+    }
+  }
+
+  // ── Validate labels belong to this organization ───────────────
+  if (Array.isArray(req.body.labels) && req.body.labels.length > 0) {
+    const uniqueIds = [...new Set(req.body.labels.map(String))];
+    const validCount = await Label.countDocuments({
+      _id: { $in: uniqueIds },
+      organization: req.organization?._id,
+      isArchived: false,
+    });
+    if (validCount !== uniqueIds.length) {
+      throw new AppError('One or more labels do not belong to this organization', 400);
     }
   }
 
@@ -231,7 +270,12 @@ const updateTask = asyncHandler(async (req, res) => {
     await recalculateProgress(projectId);
   }
 
-  res.status(200).json({ success: true, data: task });
+  const populatedTask = await Task.findById(task._id)
+    .populate('assignedTo', 'name email avatar initials')
+    .populate('labels')
+    .populate('createdBy', 'name');
+
+  res.status(200).json({ success: true, data: populatedTask });
 });
 
 const deleteTask = asyncHandler(async (req, res) => {

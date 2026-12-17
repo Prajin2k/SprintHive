@@ -19,9 +19,11 @@ const resetProjectState = (state) => {
 
 export const fetchProjects = createAsyncThunk(
   'project/fetchProjects',
-  async (orgId, { rejectWithValue }) => {
+  async (arg, { rejectWithValue }) => {
     try {
-      const response = await projectService.fetchProjects(orgId);
+      const orgId = typeof arg === 'string' ? arg : arg.orgId;
+      const archived = typeof arg === 'object' ? Boolean(arg.archived) : false;
+      const response = await projectService.fetchProjects(orgId, archived);
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data || err.message);
@@ -58,6 +60,54 @@ export const updateProject = createAsyncThunk(
   async ({ projectId, data }, { rejectWithValue }) => {
     try {
       const response = await projectService.updateProject(projectId, data);
+      return response.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || err.message);
+    }
+  }
+);
+
+export const archiveProject = createAsyncThunk(
+  'project/archiveProject',
+  async (projectId, { rejectWithValue }) => {
+    try {
+      const response = await projectService.archiveProject(projectId);
+      return response.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || err.message);
+    }
+  }
+);
+
+export const restoreProject = createAsyncThunk(
+  'project/restoreProject',
+  async (projectId, { rejectWithValue }) => {
+    try {
+      const response = await projectService.restoreProject(projectId);
+      return response.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || err.message);
+    }
+  }
+);
+
+export const addProjectMember = createAsyncThunk(
+  'project/addMember',
+  async ({ projectId, userId }, { rejectWithValue }) => {
+    try {
+      const response = await projectService.addMember(projectId, userId);
+      return response.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || err.message);
+    }
+  }
+);
+
+export const removeProjectMember = createAsyncThunk(
+  'project/removeMember',
+  async ({ projectId, userId, options }, { rejectWithValue }) => {
+    try {
+      const response = await projectService.removeMember(projectId, userId, options);
       return response.data;
     } catch (err) {
       return rejectWithValue(err.response?.data || err.message);
@@ -135,6 +185,38 @@ const projectSlice = createSlice({
         state.projects = state.projects.filter((p) => p._id !== action.payload);
         if (state.activeProject?._id === action.payload) {
           state.activeProject = null;
+        }
+      })
+
+      .addCase(archiveProject.fulfilled, (state, action) => {
+        const updated = action.payload?.data;
+        if (!updated) return;
+        state.projects = state.projects.filter((p) => p._id !== updated._id);
+        if (state.activeProject?._id === updated._id) {
+          state.activeProject = updated;
+        }
+      })
+
+      .addCase(restoreProject.fulfilled, (state, action) => {
+        const updated = action.payload?.data;
+        if (!updated) return;
+        state.projects = state.projects.filter((p) => p._id !== updated._id);
+        if (state.activeProject?._id === updated._id) {
+          state.activeProject = updated;
+        }
+      })
+
+      .addCase(addProjectMember.fulfilled, (state, action) => {
+        const updated = action.payload?.data;
+        if (updated && state.activeProject?._id === updated._id) {
+          state.activeProject = updated;
+        }
+      })
+
+      .addCase(removeProjectMember.fulfilled, (state, action) => {
+        const updated = action.payload?.data;
+        if (updated && state.activeProject?._id === updated._id) {
+          state.activeProject = updated;
         }
       })
 

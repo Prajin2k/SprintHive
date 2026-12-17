@@ -5,7 +5,8 @@ const { Invite } = require('../models/Invite.model');
 const User = require('../models/User.model');
 
 const syncPendingInvitesForUser = async (user) => {
-  if (!user || !user.email) return;
+  const recipientId = user?._id || user?.id;
+  if (!recipientId || !user.email) return;
 
   const pendingInvites = await Invite.find({
     email: user.email.toLowerCase().trim(),
@@ -16,14 +17,14 @@ const syncPendingInvitesForUser = async (user) => {
   for (const invite of pendingInvites) {
     if (!invite.organization) continue;
     const existingNotif = await Notification.findOne({
-      recipient: user._id,
+      recipient: recipientId,
       'meta.invite': invite._id,
     });
 
     if (!existingNotif) {
       const inviter = await User.findById(invite.invitedBy).select('name avatar initials');
       await Notification.create({
-        recipient: user._id,
+        recipient: recipientId,
         actor: invite.invitedBy,
         type: 'member_invited',
         message: `${inviter?.name || 'Someone'} invited you to join "${invite.organization.name}" as ${invite.role}`,

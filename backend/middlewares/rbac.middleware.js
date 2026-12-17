@@ -132,7 +132,7 @@ const requireProjectRole = (allowedRoles, options = {}) =>
       return next(new AppError('Project not found.', 404));
     }
 
-    if (project.isArchived) {
+    if (project.isArchived && !options.allowArchived) {
       return next(new AppError('This project is archived and cannot be modified.', 403));
     }
 

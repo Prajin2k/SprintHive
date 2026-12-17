@@ -1,20 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import { useTask } from '../../hooks/useTask';
 import { useOrg, ROLE_LABELS } from '../../hooks/useOrg';
 import useAuth from '../../hooks/useAuth';
 import { sprintService } from '../../services/sprintService';
+import { fetchLabels, selectLabels } from '../../store/slices/labelSlice';
 import CommentThread from './CommentThread';
 import FileUploadZone from './FileUploadZone';
 import toast from 'react-hot-toast';
 
 const TaskDetailModal = ({ isOpen, onClose, task, projectId, projectMembers = [] }) => {
-  const { updateTaskStatus, editTask, removeTask } = useTask();
-  const { userOrgRole, canAssignTask, canDeleteTask } = useOrg();
+  const dispatch = useDispatch();
+  const { editTask, removeTask } = useTask();
+  const { activeOrg, userOrgRole, canAssignTask, canDeleteTask } = useOrg();
   const { user } = useAuth();
+  const orgLabels = useSelector(selectLabels);
 
   const [isEditing, setIsEditing] = useState(false);
   const [sprints, setSprints] = useState([]);
+  const [selectedLabelIds, setSelectedLabelIds] = useState([]);
   const { register, handleSubmit, reset } = useForm();
 
   useEffect(() => {
@@ -25,6 +30,12 @@ const TaskDetailModal = ({ isOpen, onClose, task, projectId, projectMembers = []
     }).catch(() => {});
     return () => { cancelled = true; };
   }, [projectId]);
+
+  useEffect(() => {
+    if (activeOrg?._id && orgLabels.length === 0) {
+      dispatch(fetchLabels(activeOrg._id));
+    }
+  }, [activeOrg?._id, orgLabels.length, dispatch]);
 
   useEffect(() => {
     if (task) {
@@ -40,6 +51,7 @@ const TaskDetailModal = ({ isOpen, onClose, task, projectId, projectMembers = []
         deadline: deadlineValue,
         sprint: task.sprint?._id || task.sprint || '',
       });
+      setSelectedLabelIds((task.labels || []).map((l) => String(l?._id || l)));
       setIsEditing(false);
     }
   }, [task, reset]);
@@ -68,6 +80,7 @@ const TaskDetailModal = ({ isOpen, onClose, task, projectId, projectMembers = []
         assignedTo: data.assignedTo || null,
         deadline: data.deadline || null,
         sprint: data.sprint || null,
+        labels: selectedLabelIds,
       };
       await editTask(projectId, task._id, updateData).unwrap();
       setIsEditing(false);
@@ -84,7 +97,7 @@ const TaskDetailModal = ({ isOpen, onClose, task, projectId, projectMembers = []
       await removeTask(projectId, task._id).unwrap();
       toast.success('Task deleted');
       onClose();
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete task');
     }
   };
@@ -261,6 +274,58 @@ const TaskDetailModal = ({ isOpen, onClose, task, projectId, projectMembers = []
                   <p className="text-surface-200 text-sm mt-1">
                     {sprintName || 'No Sprint'}
                   </p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-surface-400">Labels</label>
+                {isEditing ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {orgLabels.length === 0 ? (
+                      <span className="text-xs text-surface-500">No organization labels created yet.</span>
+                    ) : (
+                      orgLabels.map((lbl) => {
+                        const active = selectedLabelIds.includes(String(lbl._id));
+                        return (
+                          <button
+                            key={lbl._id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedLabelIds((prev) =>
+                                active
+                                  ? prev.filter((id) => id !== String(lbl._id))
+                                  : [...prev, String(lbl._id)]
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${
+                              active
+                                ? 'text-white border-white'
+                                : 'text-surface-300 border-surface-600 opacity-60 hover:opacity-100'
+                            }`}
+                            style={{ backgroundColor: active ? lbl.color : 'transparent' }}
+                          >
+                            {lbl.name}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(!task.labels || task.labels.length === 0) ? (
+                      <span className="text-surface-500 text-sm">None</span>
+                    ) : (
+                      task.labels.map((lbl, idx) => (
+                        <span
+                          key={lbl?._id || idx}
+                          className="px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                          style={{ backgroundColor: lbl?.color || '#475569' }}
+                        >
+                          {lbl?.name || lbl}
+                        </span>
+                      ))
+                    )}
+                  </div>
                 )}
               </div>
             </form>
