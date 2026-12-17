@@ -4,11 +4,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Users, Mail, AlertTriangle, UserPlus, Trash2, Shield } from 'lucide-react';
+import { Users, Mail, AlertTriangle, UserPlus, Trash2 } from 'lucide-react';
 
 import useOrg, { ROLE_LABELS } from '../../hooks/useOrg';
 import useAuth from '../../hooks/useAuth';
 import RoleBadge from '../../components/common/RoleBadge';
+import LabelManager from '../../components/labels/LabelManager';
 import {
   fetchOrgDetails,
   inviteMember,
@@ -28,7 +29,7 @@ const inviteSchema = z.object({
 });
 
 // ── Member row ──────────────────────────────────────────────────
-function MemberRow({ member, canManageMembers, currentUserId, orgId, onRemove, onRoleChange }) {
+function MemberRow({ member, canManageMembers, currentUserId, onRemove, onRoleChange }) {
   const user = member.user;
   const userId = user?._id || user;
   const isCurrentUser = userId === currentUserId;
@@ -97,7 +98,7 @@ function MemberRow({ member, canManageMembers, currentUserId, orgId, onRemove, o
 
 // ── Tabs (dynamically built based on role) ─────────────────────
 const buildTabs = (canInviteMembers, isOwner) => {
-  const tabs = ['Members'];
+  const tabs = ['Members', 'Labels'];
   if (canInviteMembers) tabs.push('Invites');
   if (isOwner) tabs.push('Danger Zone');
   return tabs;
@@ -322,7 +323,7 @@ export default function OrgSettingsPage() {
                 </button>
               </div>
               <p className="text-xs text-surface-400 mt-2.5">
-                If the email isn't registered, they'll receive a sign-up link. Expires in 7 days.
+                If the email isn&apos;t registered, they&apos;ll receive a sign-up link. Expires in 7 days.
               </p>
             </form>
           )}
@@ -367,6 +368,13 @@ export default function OrgSettingsPage() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* ── Labels Tab ─────────────────────────────────────── */}
+      {activeTab === 'Labels' && (
+        <div className="animate-fade-in">
+          <LabelManager />
         </div>
       )}
 

@@ -1,222 +1,96 @@
-
 <p align="center">
-  <img src="./assets/github_banner.png" alt="Sprint Hive Banner" width="100%">
+  <img src="./client/public/favicon.svg" alt="SprintHive Agile Hive Logo" width="84" height="84" />
 </p>
-<h1 align="center">Sprint Hive</h1>
+<h1 align="center">SprintHive</h1>
 
 <p align="center">
-A production-grade SaaS Project Management Platform built with the MERN Stack.
-</p>
-
-<p align="center">
-Secure Authentication • Organization Management • RBAC • Sprint Planning • Analytics
+  <strong>Plan. Collaborate. Deliver.</strong><br/>
+  Agile Project Management &amp; Real-Time Team Collaboration Platform built with the MERN Stack.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/License-MIT-green" />
-  <img src="https://img.shields.io/badge/Frontend-React-blue" />
-  <img src="https://img.shields.io/badge/Backend-Node.js-success" />
-  <img src="https://img.shields.io/badge/Database-MongoDB-green" />
-  <img src="https://img.shields.io/badge/API-Express-black" />
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Frontend-React%20%2B%20Redux%20Toolkit-blue" alt="Frontend React" />
+  <img src="https://img.shields.io/badge/Backend-Node.js%20%2B%20Express-success" alt="Backend Node" />
+  <img src="https://img.shields.io/badge/Database-MongoDB-green" alt="Database MongoDB" />
+  <img src="https://img.shields.io/badge/Realtime-Socket.io-black" alt="Realtime Socket.io" />
 </p>
 
 ---
 
-##  Overview
+## Overview
 
-Sprint Hive is a production-grade SaaS project management platform built with the MERN stack. It enables teams to collaborate through organization workspaces, manage projects and sprints, assign tasks, track bugs, and monitor progress using a modern and scalable architecture.
-
-The project demonstrates full-stack application development, secure authentication, role-based authorization, RESTful API design, and scalable frontend architecture.
+**SprintHive** brings projects, tasks, and teams together in one collaborative workspace. Built with the MERN stack and Socket.io, it supports multi-organization workspaces, role-based access control, sprint planning, interactive Kanban boards, bug triage, organization-scoped labels, private file attachments, analytics, and PDF project reports.
 
 ---
 
-##  Features
+## Implemented Features
 
-- JWT Authentication with Refresh Tokens
-- Email Verification & Password Reset
-- Organization & Workspace Management
-- Project, Sprint & Task Management
-- Bug Tracking Workflow
-- Role-Based Access Control (RBAC)
-- Analytics Dashboard
-- Responsive SaaS-inspired UI
-
----
-##  Architecture
-
-Client (React + Redux Toolkit)
-        │
-        ▼
-REST API (Express.js)
-        │
-        ▼
-MongoDB Database
+- **Authentication & Security:** Short-lived JWT access tokens, rotating `httpOnly` refresh token cookies with reuse detection, email verification, password reset, and strict CORS allowlisting.
+- **Multi-Organization Workspaces & RBAC:** Create organizations, invite members by email, and enforce `Owner`, `Manager`, `Team Lead`, `Developer`, and `Tester` permissions across every endpoint and Socket.io room.
+- **Project Lifecycle & Members:** Create, edit, archive, and restore projects; add/remove active organization members with explicit task/bug reassignment handling.
+- **Interactive Kanban & Task Management:** Six-column drag-and-drop Kanban board (`@dnd-kit`), optimistic status updates with rollback, task comments, private authenticated file attachments, and `My Tasks` summary.
+- **Sprint Planning:** Create, start, edit, and complete sprints with explicit unfinished-task handling (return to backlog or move to a planned sprint).
+- **Organization-Scoped Labels:** Create, edit, and delete color labels; assign labels to tasks and filter Kanban boards by label.
+- **Bug Tracking Workflow:** Report bugs with reproduction steps, assign to developers, transition statuses (`open` → `in-progress` → `fixed` → `verified` → `closed`), and validate project relationships.
+- **Real-Time Notifications & Activity:** Live Socket.io notifications, unread badge, global search, calendar deadline view, analytics charts, and PDF report export.
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
-### Frontend
-
-- React.js
-- Redux Toolkit
-- Tailwind CSS
-- Axios
-
-### Backend
-
-- Node.js
-- Express.js
-- JWT Authentication
-- Nodemailer
-
-### Database
-
-- MongoDB
-- Mongoose
+- **Frontend:** React 18, Vite 5, Redux Toolkit, React Router 6, Tailwind CSS, `@dnd-kit`, Recharts, `react-big-calendar`, `react-hook-form` + Zod, `socket.io-client`
+- **Backend:** Node.js, Express 4, Mongoose 8, Socket.io 4, `jsonwebtoken`, `bcryptjs`, `helmet`, `express-rate-limit`, `express-validator`, `multer`, `pdfkit`, `nodemailer`, `node-cron`, Cloudinary
 
 ---
 
-## 📡 Backend Highlights
+## Installation & Setup
 
-- RESTful API Design
-- JWT Authentication
-- Role-Based Access Control (RBAC)
-- Organization-based Authorization
-- Modular MVC Architecture
-- Protected Routes
-- MongoDB Aggregation
-
----
-
-## 📂 Project Structure
-
-```
-SprintHive
-│
-backend
-│
-├── config
-├── controllers
-├── middleware
-├── models
-├── routes
-├── services
-├── utils
-└── server.js
-
-client
-│
-├── components
-├── hooks
-├── pages
-├── services
-├── store
-├── assets
-└── App.jsx
-│
-└── README.md
-```
-
----
-
-##  Installation
-
-### Clone Repository
+### 1. Clone Repository
 
 ```bash
 git clone https://github.com/Prajin2k/SprintHive.git
+cd sprint-hive
 ```
-### Install Dependencies
 
-Frontend
+### 2. Install Dependencies
 
 ```bash
-cd client
-npm install
+npm install --prefix backend
+npm install --prefix client
 ```
 
-Backend
+### 3. Configure Environment Variables
+
+Copy `backend/.env.example` to `backend/.env` and configure MongoDB, JWT secrets, `CLIENT_URL`, SMTP, and optional Cloudinary credentials. Never commit `.env` files or secrets.
+
+### 4. Run Locally
 
 ```bash
-cd backend
-npm install
+# Terminal 1 — Backend (http://localhost:5000)
+npm run dev --prefix backend
+
+# Terminal 2 — Frontend (http://localhost:5173)
+npm run dev --prefix client
 ```
 
-### Configure Environment Variables
-
-Create a `.env` file inside the backend folder.
-
-```
-MONGODB_URI=Your_MongoDB_URI
-JWT_SECRET=Your_JWT_SECRET
-```
-
-### Start Backend
+### 5. Run Tests & Production Build
 
 ```bash
-npm run dev
-```
-
-### Start Frontend
-
-```bash
-npm start
+npm test --prefix backend
+npm test --prefix client
+npm run build --prefix client
 ```
 
 ---
 
-## Screenshots
+## Author
 
-| Landing Page | Dashboard |
-|--------------|-----------|
-| ![](screenshots/landing.png) | ![](screenshots/dashboard.png) |
-
-| Projects | Analytics |
-|----------|-----------|
-| ![](screenshots/projects.png) | ![](screenshots/analytics.png) |
-
-##  Learning Outcomes
-
-This project helped strengthen my understanding of:
-
-Building Sprint Hive strengthened my understanding of full-stack application architecture, authentication and authorization, REST API design, MongoDB schema modeling, Redux Toolkit state management, and scalable software development practices.
+Built by **Prajin M** — Software & AI Developer  
+Portfolio: [https://prajindev.vercel.app/](https://prajindev.vercel.app/)
 
 ---
 
-##  Future Improvements
+## Live Demo
 
-- Advanced Role-Based Access Control
-- Real-time Notifications
-- Team Chat
-- Calendar Integration
-- File Attachments
-- Activity Timeline
-- CI/CD Pipeline
-- Docker Support
-- Live Deployment
-
----
-
-##  Why Sprint Hive?
-
-Sprint Hive was built to explore how modern SaaS applications are designed. Instead of creating a basic CRUD application, the goal was to implement features commonly found in real-world project management platforms, including authentication, organization workspaces, RBAC, sprint management, analytics, and scalable backend architecture.
-
----
-
-##  Author
-
-**Prajin M**
-
-Computer Science Engineering Student | MERN Stack Developer
-
-GitHub: https://github.com/Prajin2k
-LinkedIn: https://www.linkedin.com/in/prajin-m
-
----
-## ⭐ Support
-
-If you found this project useful, consider giving it a star on GitHub. Feedback, suggestions, and contributions are always welcome.
----
-##  Live Demo
-Deployment is planned. The live demo will be added after production deployment.
+Deployment is planned. The live application URL will be added once the production domain is configured.

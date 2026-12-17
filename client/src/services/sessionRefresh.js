@@ -7,6 +7,7 @@
  * server-side reuse detection and wipes the session).
  */
 import axios from 'axios';
+import { resolveApiBaseUrl } from '../utils/apiBase';
 
 /** @type {Promise<{ accessToken: string, user: object }> | null} */
 let refreshPromise = null;
@@ -21,7 +22,7 @@ export function refreshSession() {
   }
 
   refreshPromise = axios
-    .post('/api/auth/refresh', {}, { withCredentials: true })
+    .post(`${resolveApiBaseUrl()}/auth/refresh`, {}, { withCredentials: true })
     .then((res) => res.data)
     .finally(() => {
       refreshPromise = null;

@@ -1,8 +1,9 @@
-import React from 'react';
 import { format } from 'date-fns';
 
-const SprintCard = ({ sprint, onEdit, onDelete, onStatusChange, canManage }) => {
-  const { name, status, startDate, endDate, completedTasks, totalTasks } = sprint;
+const SprintCard = ({ sprint, onEdit, onDelete, onStatusChange, onManageTasks, canManage }) => {
+  const { name, status, startDate, endDate } = sprint;
+  const totalTasks = sprint.totalTasks ?? 0;
+  const completedTasks = sprint.completedTasks ?? 0;
   
   const statusColors = {
     planned: 'badge-slate',
@@ -65,8 +66,13 @@ const SprintCard = ({ sprint, onEdit, onDelete, onStatusChange, canManage }) => 
 
       {canManage && (
         <div className="flex gap-2 mt-4 pt-4 border-t border-surface-700">
+          {status !== 'completed' && onManageTasks && (
+            <button onClick={onManageTasks} className="btn-ghost btn-sm flex-1">Tasks</button>
+          )}
           <button onClick={onEdit} className="btn-ghost btn-sm flex-1">Edit</button>
-          <button onClick={onDelete} className="text-red-400 hover:bg-red-500/10 px-3 py-1 rounded text-sm transition-colors flex-1 font-medium">Delete</button>
+          {status !== 'active' && (
+            <button onClick={onDelete} className="text-red-400 hover:bg-red-500/10 px-3 py-1 rounded text-sm transition-colors flex-1 font-medium">Delete</button>
+          )}
         </div>
       )}
     </div>

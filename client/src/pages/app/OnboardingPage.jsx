@@ -9,7 +9,8 @@ import toast from 'react-hot-toast';
 import { createOrganization } from '../../store/slices/orgSlice';
 import useOrg from '../../hooks/useOrg';
 import useAuth from '../../hooks/useAuth';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../../components/common/BrandLogo';
+import BrandLoader from '../../components/common/BrandLoader';
 
 const schema = z.object({
   name: z
@@ -52,10 +53,7 @@ export default function OnboardingPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="text-center">
-          <div className="spinner mb-3" />
-          <p className="text-surface-400">Loading workspace…</p>
-        </div>
+        <BrandLoader label="Loading workspace…" />
       </div>
     );
   }
@@ -65,11 +63,8 @@ export default function OnboardingPage() {
       <div className="w-full max-w-lg animate-fade-in">
         {/* Header */}
         <div className="text-center mb-10">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <img src={logoIcon} alt="Sprint Hive" className="w-11 h-11 object-contain" />
-            <span className="font-extrabold text-2xl tracking-tight text-white">
-              Sprint<span className="bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">Hive</span>
-            </span>
+          <div className="flex items-center justify-center mb-5 group">
+            <BrandLogo variant="full" size="lg" />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2 tracking-tight">
             Welcome, {user?.name?.split(' ')[0]}!

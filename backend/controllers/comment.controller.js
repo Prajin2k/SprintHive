@@ -27,7 +27,7 @@ const addComment = asyncHandler(async (req, res) => {
       actor: req.user.id,
       type: 'comment_added',
       message: `${req.user.name || 'Someone'} commented on your task`,
-      link: `/projects/${task.project}/tasks/${taskId}`,
+      link: `/app/projects/${task.project}`,
       meta: { project: task.project, task: taskId, comment: comment._id },
     });
   }
@@ -42,7 +42,7 @@ const addComment = asyncHandler(async (req, res) => {
           actor: req.user.id,
           type: 'comment_mention',
           message: `${req.user.name || 'Someone'} mentioned you in a comment`,
-          link: `/projects/${task.project}/tasks/${taskId}`,
+          link: `/app/projects/${task.project}`,
           meta: { project: task.project, task: taskId, comment: comment._id },
         });
       } catch (err) {
@@ -63,7 +63,11 @@ const getComments = asyncHandler(async (req, res) => {
 });
 
 const deleteComment = asyncHandler(async (req, res) => {
-  const comment = await Comment.findById(req.params.commentId);
+  const comment = await Comment.findOne({
+    _id: req.params.commentId,
+    task: req.params.taskId,
+    isDeleted: false,
+  });
   if (!comment) throw new AppError('Comment not found', 404);
 
   const isAuthor = String(comment.author) === String(req.user.id);

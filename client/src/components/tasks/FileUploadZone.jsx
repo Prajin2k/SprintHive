@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../../services/api';
 
 const FileUploadZone = ({ taskId }) => {
@@ -33,6 +33,24 @@ const FileUploadZone = ({ taskId }) => {
       console.error(err);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleDownload = async (file) => {
+    try {
+      const res = await api.get(`/tasks/${taskId}/files/${file._id}/download`, {
+        responseType: 'blob',
+      });
+      const blobUrl = window.URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', file.originalName || file.filename || 'attachment');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      console.error('Download failed:', err);
     }
   };
 
@@ -71,9 +89,13 @@ const FileUploadZone = ({ taskId }) => {
             <div className="flex items-center gap-3 overflow-hidden">
               <span className="text-xl">{getIcon(f.mimetype || f.mimeType || '')}</span>
               <div className="truncate">
-                <a href={f.url} target="_blank" rel="noreferrer" className="text-surface-100 hover:text-brand-400 font-medium hover:underline block truncate">
-                  {f.filename}
-                </a>
+                <button
+                  type="button"
+                  onClick={() => handleDownload(f)}
+                  className="text-surface-100 hover:text-brand-400 font-medium hover:underline block truncate text-left"
+                >
+                  {f.originalName || f.filename}
+                </button>
                 <span className="text-xs text-surface-500">{(f.size / 1024).toFixed(1)} KB</span>
               </div>
             </div>

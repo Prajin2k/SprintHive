@@ -45,13 +45,17 @@ const resolveOrgMembership = async (orgId, userId) => {
     throw new AppError('This organization has been deactivated.', 403);
   }
 
-  // Prefer OrganizationMember collection for membership resolution if available
+  // Prefer OrganizationMember collection as authoritative membership source
   let membership = null;
+  let hasAuthoritativeRecord = false;
   try {
-    // Lazy-require so code remains compatible if model is not present
     const { OrganizationMember } = require('../models/OrganizationMember.model');
     const memberDoc = await OrganizationMember.findOne({ organization: orgId, user: userId });
-    if (memberDoc && memberDoc.status === 'active') {
+    if (memberDoc) {
+      hasAuthoritativeRecord = true;
+      if (memberDoc.status !== 'active') {
+        throw new AppError('You are not an active member of this organization.', 403);
+      }
       membership = {
         user: memberDoc.user,
         role: memberDoc.role,
@@ -60,11 +64,12 @@ const resolveOrgMembership = async (orgId, userId) => {
       };
     }
   } catch (e) {
+    if (e instanceof AppError) throw e;
     // Model might not exist in older deployments — ignore and fallback
   }
 
-  // Fallback to embedded Organization.members[] for backwards compatibility
-  if (!membership) {
+  // Fallback to embedded Organization.members[] only when no OrganizationMember record exists
+  if (!membership && !hasAuthoritativeRecord) {
     const found = org.members.find((m) => m.user.toString() === userId.toString());
     if (!found) {
       throw new AppError('You are not a member of this organization.', 403);
@@ -127,7 +132,7 @@ const requireProjectRole = (allowedRoles, options = {}) =>
       return next(new AppError('Project not found.', 404));
     }
 
-    if (project.isArchived) {
+    if (project.isArchived && !options.allowArchived) {
       return next(new AppError('This project is archived and cannot be modified.', 403));
     }
 

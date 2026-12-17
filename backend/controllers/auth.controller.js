@@ -20,21 +20,37 @@ const emailService = require('../services/email.service');
 const { uploadFile } = require('../services/upload.service');
 
 // ── Cookie config ───────────────────────────────────────────────
+// Prefer same-origin proxy or same-site custom domains ('lax') to avoid
+// third-party cookie blocking. If cross-site ('none') is explicitly enabled
+// via COOKIE_SAME_SITE=none, Secure=true is strictly enforced.
 const COOKIE_NAME = 'refreshToken';
-const cookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days ms
-  path: '/api/auth',
-});
+const resolveCookiePolicy = () => {
+  const configured = (process.env.COOKIE_SAME_SITE || '').toLowerCase();
+  const sameSite = ['strict', 'lax', 'none'].includes(configured) ? configured : 'lax';
+  const secure = sameSite === 'none' ? true : process.env.NODE_ENV === 'production';
+  return { sameSite, secure };
+};
 
-const clearCookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-  path: '/api/auth',
-});
+const cookieOptions = () => {
+  const { sameSite, secure } = resolveCookiePolicy();
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days ms
+    path: '/api/auth',
+  };
+};
+
+const clearCookieOptions = () => {
+  const { sameSite, secure } = resolveCookiePolicy();
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    path: '/api/auth',
+  };
+};
 
 // ── Safe user object (no sensitive fields) ─────────────────────
 const sanitizeUser = (user) => ({
@@ -472,5 +488,30 @@ exports.uploadAvatar = asyncHandler(async (req, res) => {
     message: 'Avatar updated.',
     avatar: url,
     user: sanitizeUser(user),
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────
+// 13. REMOVE AVATAR (protected)
+// ─────────────────────────────────────────────────────────────────
+exports.removeAvatar = asyncHandler(async (req, res) => {
+  const existing = await User.findById(req.user.id);
+  if (!existing) throw new AppError('User not found.', 404);
+
+  if (existing.avatar && existing.avatar.startsWith('/uploads/avatar-')) {
+    const fs = require('fs');
+    const path = require('path');
+    const safeName = path.basename(existing.avatar);
+    const localPath = path.resolve(__dirname, '..', 'uploads', safeName);
+    fs.unlink(localPath, () => {});
+  }
+
+  existing.avatar = '';
+  await existing.save({ validateBeforeSave: false });
+
+  res.status(200).json({
+    success: true,
+    message: 'Avatar removed.',
+    user: sanitizeUser(existing),
   });
 });

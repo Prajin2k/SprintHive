@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -46,7 +46,6 @@ const strengthTextColors = ['', 'text-red-400', 'text-orange-400', 'text-amber-4
 
 export default function RegisterPage() {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const { isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [registered, setRegistered] = useState(false);
@@ -89,7 +88,7 @@ export default function RegisterPage() {
             Click the link to activate your account.
           </p>
           <div className="rounded-2xl border border-surface-600 bg-surface-800/50 p-4 text-xs text-surface-400 mb-8">
-            Didn't receive it? Check your spam folder or{' '}
+            Didn&apos;t receive it? Check your spam folder or{' '}
             <Link to="/login" className="text-brand-400 underline hover:text-brand-300 transition-colors">
               try logging in to resend
             </Link>
@@ -213,10 +212,7 @@ export default function RegisterPage() {
         </button>
 
         <p className="text-center text-xs text-surface-400 mt-2">
-          By signing up you agree to our{' '}
-          <a href="#" className="text-surface-300 underline hover:text-white transition-colors">Terms</a>{' '}
-          and{' '}
-          <a href="#" className="text-surface-300 underline hover:text-white transition-colors">Privacy Policy</a>.
+          Free for teams · No credit card required.
         </p>
       </form>
 

@@ -7,6 +7,7 @@
 
 const nodemailer = require('nodemailer');
 const templates = require('../utils/emailTemplates');
+const AppError = require('../utils/AppError');
 
 let _transporter = null;
 
@@ -32,39 +33,48 @@ const getTransporter = () => {
  * Core send function
  */
 const send = async ({ to, subject, html, text }) => {
-if (!isConfigured()) {
-    console.log("\n================ DEV EMAIL ================");
-    console.log("To:", to);
-    console.log("Subject:", subject);
-    console.log("Text:\n", text);
-    console.log("===========================================\n");
+  if (!isConfigured()) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new AppError('Email service is not configured on this server.', 503);
+    }
+    console.log('\n================ DEV EMAIL ================');
+    console.log('To:', to);
+    console.log('Subject:', subject);
+    console.log('Text:\n', text);
+    console.log('===========================================\n');
 
     return {
-        messageId: "dev-mode",
-        devMode: true,
+      messageId: 'dev-mode',
+      devMode: true,
     };
-}
+  }
 
   const transporter = getTransporter();
 
-try {
-  const info = await transporter.sendMail({
-    from: process.env.EMAIL_FROM,
-    to,
-    subject,
-    text,
-    html,
-  });
+  try {
+    const info = await transporter.sendMail({
+      from: process.env.EMAIL_FROM,
+      to,
+      subject,
+      text,
+      html,
+    });
 
-  console.log("✅ Email sent successfully");
-  console.log(info);
+    if (process.env.NODE_ENV === 'production') {
+      console.log(`✅ Email sent (${info.messageId})`);
+    } else {
+      console.log('✅ Email sent successfully');
+      console.log(info);
+    }
 
-  return info;
-} catch (err) {
-  console.error("❌ Email sending failed");
-  console.error(err);
-  throw err;
-}
+    return info;
+  } catch (err) {
+    console.error('❌ Email sending failed:', err.message);
+    if (process.env.NODE_ENV !== 'production') {
+      console.error(err);
+    }
+    throw err;
+  }
 };
 
 // ── Public helpers ─────────────────────────────────────────────

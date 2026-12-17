@@ -1,8 +1,10 @@
+const mongoose = require('mongoose');
 const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { Task } = require('../models/Task.model');
 const { Sprint } = require('../models/Sprint.model');
 const { Project } = require('../models/Project.model');
+const { Label } = require('../models/Label.model');
 const { Activity } = require('../models/Activity.model');
 const { Notification } = require('../models/Notification.model');
 const { recalculateProgress } = require('../services/progress.service');
@@ -63,6 +65,20 @@ const createTask = asyncHandler(async (req, res) => {
     }
   }
 
+  // ── Validate labels belong to this organization ───────────────
+  if (Array.isArray(fields.labels) && fields.labels.length > 0) {
+    const uniqueIds = [...new Set(fields.labels.map(String))];
+    const validCount = await Label.countDocuments({
+      _id: { $in: uniqueIds },
+      organization: req.organization?._id,
+      isArchived: false,
+    });
+    if (validCount !== uniqueIds.length) {
+      throw new AppError('One or more labels do not belong to this organization', 400);
+    }
+    fields.labels = uniqueIds;
+  }
+
   const task = await Task.create({
     ...fields,
     project: projectId,
@@ -96,18 +112,24 @@ const createTask = asyncHandler(async (req, res) => {
 
   if (task.status !== 'backlog') await recalculateProgress(projectId);
 
-  res.status(201).json({ success: true, data: task });
+  const populatedTask = await Task.findById(task._id)
+    .populate('assignedTo', 'name email avatar initials')
+    .populate('labels')
+    .populate('createdBy', 'name');
+
+  res.status(201).json({ success: true, data: populatedTask });
 });
 
 const getTasks = asyncHandler(async (req, res) => {
   const { projectId } = req.params;
-  const { status, sprint, assignee, priority } = req.query;
+  const { status, sprint, assignee, priority, label } = req.query;
 
   const filter = { project: projectId, isArchived: false };
   if (status) filter.status = status;
   if (sprint) filter.sprint = sprint === 'null' ? null : sprint;
   if (assignee) filter.assignedTo = assignee;
   if (priority) filter.priority = priority;
+  if (label && mongoose.Types.ObjectId.isValid(label)) filter.labels = label;
 
   const tasks = await Task.find(filter)
     .populate('assignedTo', 'name email avatar initials')
@@ -126,7 +148,12 @@ const getTask = asyncHandler(async (req, res) => {
     .populate('sprint');
 
   if (!task) throw new AppError('Task not found', 404);
-  res.status(200).json({ success: true, data: task });
+  const populatedTask = await Task.findById(task._id)
+    .populate('assignedTo', 'name email avatar initials')
+    .populate('labels')
+    .populate('createdBy', 'name');
+
+  res.status(200).json({ success: true, data: populatedTask });
 });
 
 const updateTask = asyncHandler(async (req, res) => {
@@ -159,6 +186,19 @@ const updateTask = asyncHandler(async (req, res) => {
     const sprint = await Sprint.findOne({ _id: req.body.sprint, project: projectId });
     if (!sprint) {
       throw new AppError('Invalid sprint for this project', 400);
+    }
+  }
+
+  // ── Validate labels belong to this organization ───────────────
+  if (Array.isArray(req.body.labels) && req.body.labels.length > 0) {
+    const uniqueIds = [...new Set(req.body.labels.map(String))];
+    const validCount = await Label.countDocuments({
+      _id: { $in: uniqueIds },
+      organization: req.organization?._id,
+      isArchived: false,
+    });
+    if (validCount !== uniqueIds.length) {
+      throw new AppError('One or more labels do not belong to this organization', 400);
     }
   }
 
@@ -230,7 +270,12 @@ const updateTask = asyncHandler(async (req, res) => {
     await recalculateProgress(projectId);
   }
 
-  res.status(200).json({ success: true, data: task });
+  const populatedTask = await Task.findById(task._id)
+    .populate('assignedTo', 'name email avatar initials')
+    .populate('labels')
+    .populate('createdBy', 'name');
+
+  res.status(200).json({ success: true, data: populatedTask });
 });
 
 const deleteTask = asyncHandler(async (req, res) => {
@@ -283,16 +328,18 @@ const getMyTasks = asyncHandler(async (req, res) => {
   if (!orgId) throw new AppError('orgId is required', 400);
 
   // Org membership already verified by requireOrgRole middleware.
-  // Find projects in this org that the user belongs to.
+  // Find active projects in this org that the user belongs to.
   const projects = await Project.find({
     organization: orgId,
     members: req.user.id,
+    isArchived: false,
   }).select('_id name');
 
   if (projects.length === 0) {
     return res.status(200).json({
       success: true,
       data: [],
+      summary: { total: 0, dueToday: 0, overdue: 0, completed: 0 },
       pagination: { page: 1, pages: 1, total: 0, limit: 50 },
     });
   }
@@ -300,14 +347,15 @@ const getMyTasks = asyncHandler(async (req, res) => {
   const projectIds = projects.map((p) => p._id);
 
   // Base filter — always scoped to user's assigned projects + assigned to this user
-  const filter = {
+  const baseUserFilter = {
     project: { $in: projectIds },
-    assignedTo: req.user.id,
+    assignedTo: new mongoose.Types.ObjectId(req.user.id),
     isArchived: false,
   };
+  const filter = { ...baseUserFilter };
 
   // ── Optional filters ────────────────────────────────────────────
-  const { status, priority, sprint, overdue, page: rawPage, limit: rawLimit } = req.query;
+  const { status, priority, sprint, overdue, page: rawPage, limit: rawLimit, dayStart, dayEnd } = req.query;
   if (status) filter.status = status;
   if (priority) filter.priority = priority;
   if (sprint) filter.sprint = sprint === 'null' ? null : sprint;
@@ -316,12 +364,32 @@ const getMyTasks = asyncHandler(async (req, res) => {
     filter.status = { $ne: 'completed' };
   }
 
+  // Resolve timezone-aware day bounds (fallback to UTC day)
+  const now = new Date();
+  let startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+  let endOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
+  if (dayStart && dayEnd) {
+    const parsedStart = new Date(dayStart);
+    const parsedEnd = new Date(dayEnd);
+    const maxSkewMs = 48 * 60 * 60 * 1000;
+    if (
+      !Number.isNaN(parsedStart.getTime()) &&
+      !Number.isNaN(parsedEnd.getTime()) &&
+      parsedEnd >= parsedStart &&
+      parsedEnd - parsedStart <= 25 * 60 * 60 * 1000 &&
+      Math.abs(now - parsedStart) <= maxSkewMs
+    ) {
+      startOfDay = parsedStart;
+      endOfDay = parsedEnd;
+    }
+  }
+
   // ── Pagination ──────────────────────────────────────────────────
   const limit = Math.min(parseInt(rawLimit, 10) || 50, 100);
   const page = Math.max(parseInt(rawPage, 10) || 1, 1);
   const skip = (page - 1) * limit;
 
-  const [tasks, total] = await Promise.all([
+  const [tasks, total, summaryAgg] = await Promise.all([
     Task.find(filter)
       .populate('project', 'name')
       .populate('sprint', 'name status')
@@ -331,11 +399,63 @@ const getMyTasks = asyncHandler(async (req, res) => {
       .skip(skip)
       .limit(limit),
     Task.countDocuments(filter),
+    Task.aggregate([
+      { $match: baseUserFilter },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          completed: {
+            $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] },
+          },
+          overdue: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $ne: ['$status', 'completed'] },
+                    { $ne: ['$deadline', null] },
+                    { $lt: ['$deadline', now] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+          dueToday: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $ne: ['$deadline', null] },
+                    { $gte: ['$deadline', startOfDay] },
+                    { $lte: ['$deadline', endOfDay] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]),
   ]);
+
+  const summary = summaryAgg[0]
+    ? {
+        total: summaryAgg[0].total,
+        dueToday: summaryAgg[0].dueToday,
+        overdue: summaryAgg[0].overdue,
+        completed: summaryAgg[0].completed,
+      }
+    : { total: 0, dueToday: 0, overdue: 0, completed: 0 };
 
   res.status(200).json({
     success: true,
     data: tasks,
+    summary,
     pagination: { page, pages: Math.ceil(total / limit) || 1, total, limit },
   });
 });

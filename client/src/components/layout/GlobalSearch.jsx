@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import api from '../../services/api';
@@ -53,7 +53,7 @@ const GlobalSearch = () => {
           tasks: payload.tasks || [],
           people: payload.users || payload.people || [],
         });
-      } catch (err) {
+      } catch {
         // Never invent results — show empty + allow "No results found"
         setResults({ projects: [], tasks: [], people: [] });
       } finally {

@@ -1,0 +1,16 @@
+{
+  "headers": [
+    {
+      "source": "/(login|register|forgot-password|reset-password.*|verify-email.*|accept-invite.*|app|app/.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/((?!favicon\\.|apple-touch-icon|og-image|site\\.webmanifest|robots\\.txt|sitemap\\.xml|assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

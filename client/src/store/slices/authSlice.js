@@ -47,7 +47,7 @@ export const loginUser = createAsyncThunk(
   }
 );
 
-export const logoutUser = createAsyncThunk('auth/logout', async (_, { rejectWithValue }) => {
+export const logoutUser = createAsyncThunk('auth/logout', async () => {
   try {
     await authService.logout();
   } catch (_) {
@@ -84,6 +84,17 @@ export const uploadAvatar = createAsyncThunk(
       return await authService.uploadAvatar(formData);
     } catch (err) {
       return rejectWithValue(err.response?.data || { message: 'Upload failed' });
+    }
+  }
+);
+
+export const removeAvatar = createAsyncThunk(
+  'auth/removeAvatar',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await authService.removeAvatar();
+    } catch (err) {
+      return rejectWithValue(err.response?.data || { message: 'Failed to remove avatar' });
     }
   }
 );
@@ -213,6 +224,18 @@ const authSlice = createSlice({
         state.isLoading = false;
       })
       .addCase(uploadAvatar.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      });
+
+    // ── removeAvatar ─────────────────────────────────────────────
+    builder
+      .addCase(removeAvatar.pending, (state) => { state.isLoading = true; })
+      .addCase(removeAvatar.fulfilled, (state, action) => {
+        if (state.user) state.user = action.payload.user;
+        state.isLoading = false;
+      })
+      .addCase(removeAvatar.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
       });

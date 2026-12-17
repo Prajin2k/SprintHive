@@ -69,6 +69,11 @@ const authService = {
     });
     return res.data;
   },
+
+  removeAvatar: async () => {
+    const res = await api.delete('/auth/profile-picture');
+    return res.data;
+  },
 };
 
 export default authService;

@@ -82,11 +82,28 @@ const taskSlice = createSlice({
         const index = state.tasks.findIndex(t => t._id === updated._id);
         if (index !== -1) state.tasks[index] = updated;
       })
+      .addCase(setTaskStatus.pending, (state, action) => {
+        const { taskId, status } = action.meta.arg;
+        const target = state.tasks.find((t) => t._id === taskId);
+        if (target && target.status !== status) {
+          target._previousStatus = target.status;
+          target.status = status;
+        }
+      })
       .addCase(setTaskStatus.fulfilled, (state, action) => {
         const updated = action.payload?.data;
         if (!updated) return;
-        const index = state.tasks.findIndex(t => t._id === updated._id);
+        const index = state.tasks.findIndex((t) => t._id === updated._id);
         if (index !== -1) state.tasks[index] = updated;
+      })
+      .addCase(setTaskStatus.rejected, (state, action) => {
+        const { taskId } = action.meta.arg;
+        const target = state.tasks.find((t) => t._id === taskId);
+        if (target && target._previousStatus) {
+          target.status = target._previousStatus;
+          delete target._previousStatus;
+        }
+        state.error = action.payload;
       })
 
       .addCase(deleteTask.fulfilled, (state, action) => {

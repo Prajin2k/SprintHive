@@ -1,10 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { useState, useEffect } from 'react';
 import useAuth from '../hooks/useAuth';
 import { initAuth } from '../store/slices/authSlice';
 import { fetchMyOrgs } from '../store/slices/orgSlice';
-import logoIcon from '../assets/logo_icon.png';
-import heroImg from '../assets/herodashboard.png';
+import BrandLogo from '../components/common/BrandLogo';
 import {
   Zap,
   Flag,
@@ -14,163 +14,255 @@ import {
   Bell,
   MessageSquare,
   Shield,
-  Building2,
   ArrowRight,
-  Check,
-  Star,
   Menu,
   X,
-  FolderKanban,
-  Crown,
-  UserCheck,
-  Target,
-  Code2,
-  TestTube2,
-  Sparkles,
+  Tag,
+  Activity,
 } from 'lucide-react';
-import { useState } from 'react';
 
-/* ─── Data ─────────────────────────────────────────────────────── */
-
+/* ─── Verified Implemented Features ────────────────────────────── */
 const features = [
   {
     icon: Zap,
-    color: 'brand',
-    title: 'Lightning-fast Kanban',
-    desc: 'Drag-and-drop task boards with real-time synchronisation across every team member. Columns map 1-to-1 with your sprint workflow.',
-    tags: ['Drag & Drop', 'Real-time', 'DnD Kit'],
+    title: 'Interactive Kanban Boards',
+    desc: 'Drag-and-drop task boards across six workflow columns with optimistic status updates and real-time team sync.',
+    tags: ['Kanban', 'Drag & Drop', 'Filters'],
   },
   {
     icon: Flag,
-    color: 'blue',
     title: 'Sprint Planning',
-    desc: 'Create time-boxed sprints, assign tasks, set goals, and track velocity. Built-in burndown tracking keeps the team on schedule.',
-    tags: ['Sprints', 'Velocity', 'Burndown'],
+    desc: 'Plan time-boxed sprints with goals and dates, move backlog tasks into sprints, and handle unfinished work on completion.',
+    tags: ['Sprints', 'Backlog', 'Progress'],
+  },
+  {
+    icon: Tag,
+    title: 'Task Management & Labels',
+    desc: 'Assign tasks, set priorities and deadlines, organize work with organization-scoped color labels, and filter instantly.',
+    tags: ['Tasks', 'Labels', 'My Tasks'],
   },
   {
     icon: Bug,
-    color: 'red',
-    title: 'Bug Tracker',
-    desc: 'Report, triage, and resolve bugs without leaving your workspace. Priority levels, reproducibility fields, and status workflows.',
-    tags: ['Bug Reports', 'Priority', 'Triage'],
-  },
-  {
-    icon: BarChart2,
-    color: 'green',
-    title: 'Analytics & Reports',
-    desc: 'Velocity charts, task-completion trends, and member contribution breakdowns. Export any project as a formatted PDF report.',
-    tags: ['Recharts', 'PDF Export', 'Insights'],
-  },
-  {
-    icon: Calendar,
-    color: 'purple',
-    title: 'Calendar View',
-    desc: 'See every sprint and task deadline on a full-month or week calendar. Drag-to-reschedule and click-to-create out of the box.',
-    tags: ['Calendar', 'Timeline', 'Scheduling'],
+    title: 'Bug Tracking Workflow',
+    desc: 'Report bugs with reproduction steps, assign fixes to developers, verify resolutions as QA, and close verified issues.',
+    tags: ['Triage', 'QA Verify', 'RBAC'],
   },
   {
     icon: Bell,
-    color: 'yellow',
-    title: 'Real-time Notifications',
-    desc: 'Socket.io powers live in-app notifications the moment a task is assigned, commented on, or moved.',
-    tags: ['Socket.io', 'Live Updates', 'Push'],
+    title: 'Real-Time Synchronization',
+    desc: 'Socket.io delivers instant notifications for invitations, task assignments, comments, and sprint milestones.',
+    tags: ['Socket.io', 'Live Alerts', 'Sync'],
   },
   {
     icon: MessageSquare,
-    color: 'cyan',
-    title: 'Task Comments & Files',
-    desc: 'Threaded comments and file attachments on every task card. Drag files directly into a task card.',
-    tags: ['Comments', 'Attachments', 'Files'],
+    title: 'Comments & Attachments',
+    desc: 'Collaborate on tasks with threaded comments and authorized private file attachments with secure downloads.',
+    tags: ['Comments', 'Files', 'Private'],
+  },
+  {
+    icon: BarChart2,
+    title: 'Analytics & PDF Reports',
+    desc: 'Monitor task distribution, bug resolution, and team performance, and export formatted PDF project reports.',
+    tags: ['Analytics', 'PDF Export', 'Charts'],
+  },
+  {
+    icon: Calendar,
+    title: 'Calendar & Deadlines',
+    desc: 'Visualize task deadlines across month and week views and receive automated reminders for upcoming due dates.',
+    tags: ['Calendar', 'Deadlines', 'Reminders'],
   },
   {
     icon: Shield,
-    color: 'indigo',
-    title: 'Role-based Access',
-    desc: 'Granular organisational roles — Owner, Manager, Team Lead, Developer, Tester. Each role controls what members can view and manage.',
-    tags: ['RBAC', 'Permissions', 'Multi-role'],
-  },
-  {
-    icon: Building2,
-    color: 'teal',
-    title: 'Multi-org Workspaces',
-    desc: 'Create multiple organisations, each with their own projects, members, and settings. Invite collaborators by email.',
-    tags: ['Multi-org', 'Invites', 'Workspaces'],
+    title: 'Role-Based Access & Multi-Org',
+    desc: 'Isolated organization workspaces with Owner, Manager, Team Lead, Developer, and Tester permissions.',
+    tags: ['RBAC', 'Multi-Org', 'Invites'],
   },
 ];
 
-const workflow = [
+const HOW_IT_WORKS = [
   {
     step: '01',
-    title: 'Create your Organisation',
-    desc: 'Register an account, set up your organisation, and invite teammates by email. Assign roles at invite time.',
+    title: 'Plan your project.',
+    desc: 'Create an organization workspace, invite your team by email, set up projects, and organize backlog tasks into sprints.',
   },
   {
     step: '02',
-    title: 'Set up Projects',
-    desc: 'Each organisation can have multiple projects. Projects hold sprints, tasks, bugs, and reports — all permission-controlled.',
+    title: 'Collaborate with your team.',
+    desc: 'Assign tasks and labels, move cards across the Kanban board, discuss in task threads, and triage bugs together.',
   },
   {
     step: '03',
-    title: 'Plan Sprints & Tasks',
-    desc: 'Create a sprint with start/end dates, drag tasks from the backlog, set priorities, assignees, and due dates via the Kanban board.',
-  },
-  {
-    step: '04',
-    title: 'Track & Ship',
-    desc: 'Watch real-time status changes roll in via Socket.io, triage bugs, review analytics, and export PDF reports for stakeholders.',
+    title: 'Track progress and deliver.',
+    desc: 'Follow real-time notifications and activity timelines, review analytics, and export project PDF reports.',
   },
 ];
 
-const colorMap = {
-  brand:  { icon: 'bg-brand-500/15 text-brand-400 border border-brand-500/25',  tag: 'bg-brand-500/15 text-brand-300' },
-  blue:   { icon: 'bg-blue-500/15 text-blue-400 border border-blue-500/25',     tag: 'bg-blue-500/15 text-blue-300' },
-  red:    { icon: 'bg-red-500/15 text-red-400 border border-red-500/25',        tag: 'bg-red-500/15 text-red-300' },
-  green:  { icon: 'bg-green-500/15 text-green-400 border border-green-500/25',  tag: 'bg-green-500/15 text-green-300' },
-  purple: { icon: 'bg-purple-500/15 text-purple-400 border border-purple-500/25', tag: 'bg-purple-500/15 text-purple-300' },
-  yellow: { icon: 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/25', tag: 'bg-yellow-500/15 text-yellow-300' },
-  cyan:   { icon: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25',     tag: 'bg-cyan-500/15 text-cyan-300' },
-  indigo: { icon: 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/25', tag: 'bg-indigo-500/15 text-indigo-300' },
-  teal:   { icon: 'bg-teal-500/15 text-teal-400 border border-teal-500/25',     tag: 'bg-teal-500/15 text-teal-300' },
-};
+/* ─── Sample Data for Interactive Product Preview ──────────────── */
+const INITIAL_SAMPLE_TASKS = [
+  { id: 'SH-12', title: 'Configure OAuth refresh flow', col: 'todo', priority: 'High', assignee: 'DB', label: 'Backend', labelColor: '#f59e0b' },
+  { id: 'SH-14', title: 'Build sprint completion modal', col: 'in-progress', priority: 'Medium', assignee: 'OA', label: 'Feature', labelColor: '#3b82f6' },
+  { id: 'SH-15', title: 'Verify attachment RBAC guard', col: 'code-review', priority: 'Critical', assignee: 'QC', label: 'Security', labelColor: '#ef4444' },
+  { id: 'SH-11', title: 'Publish org label filtering', col: 'completed', priority: 'Low', assignee: 'DB', label: 'UI', labelColor: '#22c55e' },
+];
+
+const PREVIEW_COLUMNS = [
+  { id: 'todo', title: 'To Do', dot: 'bg-blue-400' },
+  { id: 'in-progress', title: 'In Progress', dot: 'bg-amber-400' },
+  { id: 'code-review', title: 'Review', dot: 'bg-purple-400' },
+  { id: 'completed', title: 'Done', dot: 'bg-emerald-400' },
+];
+
+function InteractiveKanbanPreview() {
+  const [tasks, setTasks] = useState(INITIAL_SAMPLE_TASKS);
+  const [activity, setActivity] = useState([
+    'QA Carol moved SH-15 to Review',
+    'Dev Bob completed SH-11',
+  ]);
+  const [autoPlay, setAutoPlay] = useState(true);
+
+  const moveTaskForward = (taskId) => {
+    const order = ['todo', 'in-progress', 'code-review', 'completed'];
+    setTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const nextIdx = (order.indexOf(t.col) + 1) % order.length;
+        const nextCol = order[nextIdx];
+        const colLabel = PREVIEW_COLUMNS.find((c) => c.id === nextCol)?.title || nextCol;
+        setActivity((act) => [`${t.assignee} moved ${t.id} to ${colLabel}`, ...act.slice(0, 2)]);
+        return { ...t, col: nextCol };
+      })
+    );
+  };
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const timer = setInterval(() => {
+      setTasks((prev) => {
+        const order = ['todo', 'in-progress', 'code-review', 'completed'];
+        const target = prev[0];
+        const nextCol = order[(order.indexOf(target.col) + 1) % order.length];
+        const colLabel = PREVIEW_COLUMNS.find((c) => c.id === nextCol)?.title || nextCol;
+        setActivity((act) => [`${target.assignee} moved ${target.id} to ${colLabel}`, ...act.slice(0, 2)]);
+        return [{ ...target, col: nextCol }, ...prev.slice(1)];
+      });
+    }, 3200);
+    return () => clearInterval(timer);
+  }, [autoPlay]);
+
+  return (
+    <div
+      className="rounded-2xl border border-amber-500/20 bg-[#0B1120]/90 shadow-2xl overflow-hidden"
+      aria-label="Interactive SprintHive Kanban preview"
+    >
+      {/* Preview Window Bar */}
+      <div className="px-4 py-3 border-b border-surface-700/80 bg-surface-900/90 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-400/70" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
+          <span className="ml-2 text-xs font-medium text-surface-300">
+            Sample Workspace · Core Platform
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAutoPlay((v) => !v)}
+          className="text-[11px] font-medium px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors"
+        >
+          {autoPlay ? 'Live Sync: On' : 'Live Sync: Paused'}
+        </button>
+      </div>
+
+      {/* Kanban Columns */}
+      <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {PREVIEW_COLUMNS.map((col) => {
+          const colTasks = tasks.filter((t) => t.col === col.id);
+          return (
+            <div key={col.id} className="rounded-xl bg-surface-800/60 border border-surface-700/70 p-2.5 min-h-[170px] flex flex-col">
+              <div className="flex items-center justify-between mb-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className={`w-2 h-2 rounded-full ${col.dot}`} />
+                  <span className="text-[11px] font-semibold text-surface-200">{col.title}</span>
+                </div>
+                <span className="text-[10px] text-surface-400 font-mono">{colTasks.length}</span>
+              </div>
+
+              <div className="space-y-2 flex-1">
+                {colTasks.map((task) => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => {
+                      setAutoPlay(false);
+                      moveTaskForward(task.id);
+                    }}
+                    title="Click to advance task column"
+                    className="w-full text-left p-2.5 rounded-lg bg-surface-900/90 border border-surface-600/70 hover:border-amber-400/50 transition-all duration-150 group"
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-mono text-surface-400">{task.id}</span>
+                      <span
+                        className="text-[9px] font-semibold px-1.5 py-0.5 rounded text-white"
+                        style={{ backgroundColor: task.labelColor }}
+                      >
+                        {task.label}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-medium text-surface-100 leading-snug line-clamp-2 group-hover:text-amber-200 transition-colors">
+                      {task.title}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[10px] text-surface-400">{task.priority}</span>
+                      <span className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9px] font-bold flex items-center justify-center">
+                        {task.assignee}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Live Sample Activity Strip */}
+      <div className="px-4 py-2.5 border-t border-surface-700/80 bg-surface-900/70 flex items-center justify-between gap-3 text-[11px] text-surface-300">
+        <div className="flex items-center gap-2 truncate">
+          <Activity size={13} className="text-amber-400 flex-shrink-0" />
+          <span className="truncate">{activity[0]}</span>
+        </div>
+        <span className="text-[10px] text-surface-400 shrink-0">Click any card to move</span>
+      </div>
+    </div>
+  );
+}
 
 /* ─── Navbar ─────────────────────────────────────────────────────── */
 function Navbar() {
   const { isAuthenticated, isInitialized } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [gotoLoading, setGotoLoading] = useState(false);
 
   const handleGoToWorkspace = async () => {
-    // Prevent double clicks
     if (gotoLoading) return;
     setGotoLoading(true);
     try {
-      // Ensure auth is initialized / attempt session restore if needed
       if (!isInitialized || !isAuthenticated) {
         try {
           await dispatch(initAuth()).unwrap();
-        } catch (err) {
-          // No active session, redirect to login
+        } catch {
           setGotoLoading(false);
           navigate('/login');
           return;
         }
       }
-
-      // At this point the user is authenticated — fetch organizations and wait
       try {
         const orgsRes = await dispatch(fetchMyOrgs()).unwrap();
         const orgs = orgsRes?.orgs || [];
-        if (!orgs.length) {
-          navigate('/app/onboarding');
-        } else {
-          navigate('/app');
-        }
-      } catch (err) {
-        // If orgs load fails, fall back to app; the app shell will surface errors
-        console.error('Failed to load organizations on Go to Workspace:', err);
+        navigate(orgs.length ? '/app' : '/app/onboarding');
+      } catch {
         navigate('/app');
       }
     } finally {
@@ -179,85 +271,73 @@ function Navbar() {
   };
 
   return (
-    <nav
+    <header
       className="fixed top-0 left-0 right-0 z-50 border-b border-white/[0.08]"
-      style={{ background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(20px)' }}
+      style={{ background: 'rgba(11, 17, 32, 0.88)', backdropFilter: 'blur(20px)' }}
     >
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        {/* Brand mark: transparent logo icon + text mark */}
-        <Link to="/" className="flex items-center gap-3 flex-shrink-0 group">
-          <img
-            src={logoIcon}
-            alt="Sprint Hive"
-            className="w-8 h-8 object-contain flex-shrink-0 transition-transform duration-200 group-hover:scale-105"
-          />
-          <span className="font-extrabold text-xl tracking-tight text-white flex items-center gap-1">
-            Sprint<span className="bg-gradient-to-r from-brand-400 via-secondary-400 to-accent-400 bg-clip-text text-transparent">Hive</span>
-          </span>
+      <nav className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between" aria-label="Primary navigation">
+        <Link to="/" className="flex items-center flex-shrink-0 group">
+          <BrandLogo variant="compact" size="sm" />
         </Link>
 
-        {/* Desktop nav links */}
         <div className="hidden md:flex items-center gap-8 text-sm text-surface-300">
           <a href="#features" className="hover:text-white transition-colors duration-150 font-medium">Features</a>
-          <a href="#how-it-works" className="hover:text-white transition-colors duration-150 font-medium">How it works</a>
-          <a href="#roles" className="hover:text-white transition-colors duration-150 font-medium">Roles</a>
+          <a href="#how-it-works" className="hover:text-white transition-colors duration-150 font-medium">How It Works</a>
         </div>
 
-        {/* CTA */}
         <div className="hidden md:flex items-center gap-3">
           {isInitialized && isAuthenticated ? (
             <button
               type="button"
               onClick={handleGoToWorkspace}
               disabled={gotoLoading}
-              className={`btn-primary btn-sm ${gotoLoading ? 'opacity-70 pointer-events-none' : ''}`}
+              className="btn-primary btn-sm"
             >
-              {gotoLoading ? 'Loading…' : 'Go to Workspace'} {gotoLoading ? null : <ArrowRight size={14} />}
+              {gotoLoading ? 'Loading…' : 'Go to Workspace'} {!gotoLoading && <ArrowRight size={14} />}
             </button>
           ) : (
             <>
-              <Link to="/login" className="btn-ghost btn-sm">Log in</Link>
+              <Link to="/login" className="btn-ghost btn-sm">Sign In</Link>
               <Link to="/register" className="btn-primary btn-sm">
-                Get Started Free <ArrowRight size={14} />
+                Get Started <ArrowRight size={14} />
               </Link>
             </>
           )}
         </div>
 
-        {/* Mobile hamburger */}
         <button
+          type="button"
           className="md:hidden text-surface-300 hover:text-white transition-colors p-1"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Menu"
+          aria-label="Toggle menu"
+          aria-expanded={menuOpen}
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-      </div>
+      </nav>
 
-      {/* Mobile menu */}
       {menuOpen && (
         <div
           className="md:hidden border-t border-white/[0.08] px-6 py-5 space-y-4 animate-slide-down"
-          style={{ background: 'rgba(15, 23, 42, 0.98)' }}
+          style={{ background: 'rgba(11, 17, 32, 0.98)' }}
         >
-          <a href="#features" className="block text-sm text-surface-300 hover:text-white transition-colors" onClick={() => setMenuOpen(false)}>Features</a>
-          <a href="#how-it-works" className="block text-sm text-surface-300 hover:text-white transition-colors" onClick={() => setMenuOpen(false)}>How it works</a>
-          <a href="#roles" className="block text-sm text-surface-300 hover:text-white transition-colors" onClick={() => setMenuOpen(false)}>Roles</a>
+          <a href="#features" className="block text-sm text-surface-300 hover:text-white" onClick={() => setMenuOpen(false)}>Features</a>
+          <a href="#how-it-works" className="block text-sm text-surface-300 hover:text-white" onClick={() => setMenuOpen(false)}>How It Works</a>
           <div className="pt-4 border-t border-surface-700 flex flex-col gap-3">
             {isInitialized && isAuthenticated ? (
-              <button onClick={handleGoToWorkspace} disabled={gotoLoading} className={`btn-primary w-full justify-center ${gotoLoading ? 'opacity-70 pointer-events-none' : ''}`}>
+              <button onClick={handleGoToWorkspace} disabled={gotoLoading} className="btn-primary w-full justify-center">
                 {gotoLoading ? 'Loading…' : 'Go to Workspace'}
               </button>
             ) : (
               <>
-                <Link to="/login" className="btn-ghost w-full justify-center">Log in</Link>
-                <Link to="/register" className="btn-primary w-full justify-center">Get Started Free</Link>
+                <Link to="/login" className="btn-ghost w-full justify-center">Sign In</Link>
+                <Link to="/register" className="btn-primary w-full justify-center">Get Started</Link>
               </>
             )}
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 }
 
@@ -266,34 +346,38 @@ function HeroSection() {
   const { isAuthenticated, isInitialized } = useAuth();
 
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center px-6 pt-28 pb-20 overflow-hidden bg-mesh">
-      {/* Background ambient lighting */}
+    <section className="relative pt-32 pb-20 px-6 overflow-hidden bg-mesh">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div
-          className="absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full blur-[150px] opacity-25"
-          style={{ background: 'radial-gradient(circle, rgba(91,95,255,0.4) 0%, rgba(124,58,237,0.2) 50%, transparent 70%)' }}
+          className="absolute -top-40 left-1/2 -translate-x-1/2 w-[760px] h-[460px] rounded-full blur-[150px] opacity-20"
+          style={{ background: 'radial-gradient(circle, rgba(251,191,36,0.35) 0%, rgba(249,115,22,0.18) 50%, transparent 70%)' }}
         />
       </div>
 
-      <div className="relative z-10 w-full max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-16">
-          {/* Left Column: Heading & Value Proposition */}
-          <div className="text-left animate-fade-in">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-brand-500/30 bg-brand-500/10 text-brand-300 text-xs font-semibold mb-6 tracking-wide">
-              <Sparkles size={13} className="text-brand-400" />
-              <span>Sprint Hive 2.0 — Engineering OS</span>
+      <div className="relative z-10 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-12">
+          <div className="lg:col-span-5 text-left animate-fade-in">
+            <div className="mb-6">
+              <BrandLogo variant="full" size="sm" />
             </div>
 
-            <h1 className="text-4xl md:text-5xl xl:text-6xl font-black leading-[1.1] tracking-tight mb-6 text-white">
-              Ship sprints <br />
-              <span className="bg-gradient-to-r from-brand-400 via-secondary-400 to-accent-400 bg-clip-text text-transparent">
-                faster with clarity.
+            <h1 className="text-4xl md:text-5xl font-black leading-[1.1] tracking-tight mb-6 text-white">
+              Plan. Collaborate.{' '}
+              <span
+                style={{
+                  background: 'linear-gradient(90deg, #FDE68A 0%, #FBBF24 45%, #F97316 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                }}
+              >
+                Deliver.
               </span>
             </h1>
 
-            <p className="text-surface-300 text-base md:text-lg max-w-lg mb-8 leading-relaxed">
-              A high-performance project management platform built for modern engineering teams.
-              Kanban boards, sprint planning, bug triage, real-time sync, and PDF analytics.
+            <p className="text-surface-300 text-base md:text-lg mb-8 leading-relaxed">
+              SprintHive brings projects, tasks and teams together in one collaborative workspace.
+              Plan your work, track progress and deliver projects with confidence.
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
@@ -304,144 +388,54 @@ function HeroSection() {
               ) : (
                 <>
                   <Link to="/register" className="btn-primary btn-lg justify-center">
-                    Create Free Workspace <ArrowRight size={18} />
+                    Get Started <ArrowRight size={18} />
                   </Link>
-                  <Link to="/login" className="btn-ghost btn-lg justify-center">
-                    Sign In
-                  </Link>
+                  <a href="#features" className="btn-ghost btn-lg justify-center">
+                    Explore Features
+                  </a>
                 </>
               )}
             </div>
-
-            {/* Social proof */}
-            <div className="mt-10 flex items-center gap-4 pt-6 border-t border-white/[0.06]">
-              <div className="flex -space-x-2">
-                {['#5B5FFF', '#7C3AED', '#22D3EE', '#22C55E', '#F59E0B'].map((c, i) => (
-                  <div
-                    key={i}
-                    className="w-7 h-7 rounded-full border-2 border-surface-900 flex items-center justify-center text-[10px] font-bold text-white shadow-sm"
-                    style={{ background: c }}
-                  >
-                    {String.fromCharCode(65 + i)}
-                  </div>
-                ))}
-              </div>
-              <p className="text-surface-400 text-xs font-medium">
-                Trusted by agile engineering teams worldwide
-              </p>
-            </div>
           </div>
 
-          {/* Right Column: Centered Responsive Hero Image Container */}
-          <div className="relative flex items-center justify-center animate-float">
-            <div
-              className="absolute inset-0 rounded-3xl blur-[50px] opacity-25"
-              style={{ background: 'linear-gradient(135deg, rgba(91,95,255,0.4), rgba(34,211,238,0.3))' }}
-            />
-            <div className="relative w-full max-w-[560px] p-2 bg-surface-800/80 border border-surface-600 rounded-2xl shadow-2xl backdrop-blur-md">
-              <img
-                src={heroImg}
-                alt="Sprint Hive Dashboard Interface"
-                className="w-full h-auto max-h-[480px] object-contain rounded-xl mx-auto block"
-              />
-            </div>
+          <div className="lg:col-span-7">
+            <InteractiveKanbanPreview />
           </div>
-        </div>
-
-        {/* Feature Highlights Bar */}
-        <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { icon: FolderKanban, label: 'Kanban Workspaces', sub: 'Multi-org support' },
-            { icon: Zap,          label: 'Sprint Velocity',   sub: 'Burndown & goals' },
-            { icon: Bug,          label: 'Bug Triage',        sub: 'Priority workflows' },
-            { icon: BarChart2,    label: 'PDF Analytics',     sub: 'Live chart reports' },
-          ].map(({ icon: Icon, label, sub }) => (
-            <div
-              key={label}
-              className="card-glass rounded-2xl p-5 text-center border border-white/[0.06] hover:border-brand-500/40 transition-all duration-200 group"
-            >
-              <div className="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-500/25 text-brand-400 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform duration-200">
-                <Icon size={20} />
-              </div>
-              <div className="font-bold text-white text-sm mb-0.5">{label}</div>
-              <div className="text-xs text-surface-400">{sub}</div>
-            </div>
-          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* ─── Features ───────────────────────────────────────────────────── */
+/* ─── Features Section ───────────────────────────────────────────── */
 function FeaturesSection() {
   return (
-    <section id="features" className="py-28 px-6">
+    <section id="features" className="py-20 px-6 border-t border-surface-700/60 bg-surface-900/60">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <span className="badge badge-primary mb-4">Built for velocity</span>
-          <h2 className="text-3xl md:text-5xl font-extrabold mb-4 text-white tracking-tight">
-            Everything your team needs to <span className="text-gradient">ship</span>
+        <div className="max-w-2xl mb-12">
+          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-2">Capabilities</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
+            Built for engineering workflows
           </h2>
-          <p className="text-surface-300 max-w-xl mx-auto text-base leading-relaxed">
-            Purpose-built workflows for modern developers, leads, and product owners.
-            Zero bloat — just fast, reliable tools.
+          <p className="text-surface-300 mt-3 text-sm md:text-base">
+            Every feature below is actively implemented in SprintHive with role-based permissions and real-time sync.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {features.map((f) => {
-            const Icon = f.icon;
-            const { icon: iconCls, tag: tagCls } = colorMap[f.color];
-            return (
-              <div key={f.title} className="group card-hover flex flex-col gap-4 p-6 bg-surface-800/60 border border-surface-600 rounded-2xl">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 ${iconCls}`}>
-                  <Icon size={20} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-white text-base mb-2">{f.title}</h3>
-                  <p className="text-sm text-surface-300 leading-relaxed">{f.desc}</p>
-                </div>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {f.tags.map((t) => (
-                    <span key={t} className={`text-[11px] px-2.5 py-1 rounded-full font-semibold ${tagCls}`}>
-                      {t}
-                    </span>
-                  ))}
-                </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map(({ icon: Icon, title, desc, tags }) => (
+            <div key={title} className="card hover:border-amber-500/30 transition-colors">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 mb-4">
+                <Icon size={20} />
               </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─── How it Works ───────────────────────────────────────────────── */
-function HowItWorksSection() {
-  return (
-    <section id="how-it-works" className="py-28 px-6 bg-surface-800/40 border-y border-white/[0.06]">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-16">
-          <span className="badge badge-cyan mb-4">Streamlined Process</span>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">How Sprint Hive works</h2>
-          <p className="text-surface-300">From account setup to shipping your first sprint in under five minutes.</p>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {workflow.map((w, i) => (
-            <div key={w.step} className="relative">
-              {i < workflow.length - 1 && (
-                <div
-                  className="hidden lg:block absolute top-8 left-full w-full h-px -z-10"
-                  style={{ background: 'linear-gradient(90deg, rgba(91,95,255,0.4), transparent)' }}
-                />
-              )}
-              <div className="card flex flex-col gap-3 h-full hover:border-brand-500/40 transition-all duration-200">
-                <div className="text-3xl font-black text-gradient">{w.step}</div>
-                <h3 className="font-bold text-white text-sm">{w.title}</h3>
-                <p className="text-surface-300 text-xs leading-relaxed">{w.desc}</p>
+              <h3 className="text-lg font-bold text-white mb-2">{title}</h3>
+              <p className="text-sm text-surface-300 leading-relaxed mb-4">{desc}</p>
+              <div className="flex flex-wrap gap-2">
+                {tags.map((tag) => (
+                  <span key={tag} className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-surface-800 text-surface-300 border border-surface-600">
+                    {tag}
+                  </span>
+                ))}
               </div>
             </div>
           ))}
@@ -451,85 +445,54 @@ function HowItWorksSection() {
   );
 }
 
-/* ─── Roles Section ──────────────────────────────────────────────── */
-function RolesSection() {
-  const roles = [
-    { role: 'Owner', icon: Crown, color: 'text-yellow-400', border: 'border-yellow-500/20 bg-yellow-500/5', perms: ['Full admin access', 'Delete organisation', 'Manage billing', 'All member actions'] },
-    { role: 'Manager', icon: UserCheck, color: 'text-blue-400', border: 'border-blue-500/20 bg-blue-500/5', perms: ['Create/delete projects', 'Manage members', 'Assign roles', 'View all reports'] },
-    { role: 'Team Lead', icon: Target, color: 'text-brand-400', border: 'border-brand-500/20 bg-brand-500/5', perms: ['Manage sprints', 'Assign tasks', 'Close bugs', 'View analytics'] },
-    { role: 'Developer', icon: Code2, color: 'text-green-400', border: 'border-green-500/20 bg-green-500/5', perms: ['Create & update tasks', 'Comment & attach files', 'Update task status', 'Report bugs'] },
-    { role: 'Tester', icon: TestTube2, color: 'text-purple-400', border: 'border-purple-500/20 bg-purple-500/5', perms: ['Report & triage bugs', 'Change bug status', 'View all tasks', 'Add comments'] },
-  ];
-
+/* ─── How It Works Section ───────────────────────────────────────── */
+function HowItWorksSection() {
   return (
-    <section id="roles" className="py-28 px-6">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-16">
-          <span className="badge badge-green mb-4">Access Control</span>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
-            Role-based <span className="text-gradient">permissions</span>
+    <section id="how-it-works" className="py-20 px-6 border-t border-surface-700/60">
+      <div className="max-w-7xl mx-auto">
+        <div className="max-w-2xl mb-12">
+          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-2">How It Works</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">
+            From planning to delivery in three steps
           </h2>
-          <p className="text-surface-300 max-w-lg mx-auto">
-            Five granular roles ensure team members have precise permissions for maximum security.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {roles.map((r) => {
-            const RoleIcon = r.icon;
-            return (
-              <div key={r.role} className={`card flex flex-col gap-3 hover:border-surface-500 transition-all duration-200 border ${r.border}`}>
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${r.color}`}>
-                  <RoleIcon size={22} />
-                </div>
-                <div className={`font-bold text-sm ${r.color}`}>{r.role}</div>
-                <ul className="space-y-1.5">
-                  {r.perms.map((p) => (
-                    <li key={p} className="flex items-start gap-1.5 text-xs text-surface-300">
-                      <Check size={12} className="text-green-400 mt-0.5 shrink-0" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {HOW_IT_WORKS.map((item) => (
+            <div key={item.step} className="card">
+              <span className="text-xs font-mono font-bold text-amber-400">{item.step}</span>
+              <h3 className="text-xl font-bold text-white mt-2 mb-3">{item.title}</h3>
+              <p className="text-sm text-surface-300 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-/* ─── CTA ────────────────────────────────────────────────────────── */
+/* ─── CTA Section ────────────────────────────────────────────────── */
 function CTASection() {
   return (
-    <section className="py-24 px-6 bg-surface-800/30">
+    <section className="py-20 px-6 border-t border-surface-700/60 bg-surface-800/20">
       <div className="max-w-3xl mx-auto text-center">
-        <div
-          className="relative rounded-3xl overflow-hidden p-10 md:p-14 border border-brand-500/25"
-          style={{ background: 'linear-gradient(135deg, rgba(91,95,255,0.1) 0%, rgba(124,58,237,0.06) 100%)' }}
-        >
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(91,95,255,0.18) 0%, transparent 70%)' }}
-          />
-
-          <div className="relative z-10">
-            <img src={logoIcon} alt="Sprint Hive" className="w-12 h-12 mb-5 mx-auto object-contain" />
-            <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-4">
-              Ready to start shipping?
-            </h2>
-            <p className="text-surface-300 mb-8 max-w-md mx-auto leading-relaxed text-sm md:text-base">
-              Create your organization, invite your engineering team, and execute your first sprint today.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/register" className="btn-primary btn-lg w-full sm:w-auto justify-center">
-                Create Free Account <ArrowRight size={18} />
-              </Link>
-              <Link to="/login" className="btn-ghost btn-lg w-full sm:w-auto justify-center">
-                Already have an account? Sign in
-              </Link>
-            </div>
+        <div className="card p-10 md:p-12 border-amber-500/25">
+          <div className="flex justify-center mb-5 group">
+            <BrandLogo variant="symbol" size="lg" />
+          </div>
+          <h2 className="text-3xl font-extrabold text-white mb-4">
+            Ready to organize your next sprint?
+          </h2>
+          <p className="text-surface-300 mb-8 max-w-md mx-auto text-sm md:text-base">
+            Create an organization workspace, invite your engineering team, and ship together.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link to="/register" className="btn-primary btn-lg w-full sm:w-auto justify-center">
+              Get Started <ArrowRight size={18} />
+            </Link>
+            <Link to="/login" className="btn-ghost btn-lg w-full sm:w-auto justify-center">
+              Sign In
+            </Link>
           </div>
         </div>
       </div>
@@ -540,36 +503,51 @@ function CTASection() {
 /* ─── Footer ─────────────────────────────────────────────────────── */
 function Footer() {
   return (
-    <footer className="border-t border-surface-600 py-10 px-6 bg-surface-900">
-      <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2.5">
-          <img src={logoIcon} alt="Sprint Hive" className="w-7 h-7 object-contain" />
-          <span className="font-extrabold text-base tracking-tight text-white">
-            Sprint<span className="bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">Hive</span>
-          </span>
+    <footer className="border-t border-surface-700 py-10 px-6 bg-[#0B1120]">
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+        <Link to="/" className="group">
+          <BrandLogo variant="full" size="xs" animated={false} />
         </Link>
-        <p className="text-xs text-surface-400">
-          © {new Date().getFullYear()} Sprint Hive. Engineering project management platform.
+
+        <p className="text-xs text-surface-300 text-center">
+          Built by{' '}
+          <a
+            href="https://prajindev.vercel.app/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-2"
+          >
+            Prajin M
+          </a>{' '}
+          — Software &amp; AI Developer
         </p>
-        <div className="flex gap-6 text-xs text-surface-400">
-          <Link to="/register" className="hover:text-white transition-colors">Register</Link>
-          <Link to="/login" className="hover:text-white transition-colors">Login</Link>
+
+        <div className="flex items-center gap-6 text-xs text-surface-400">
+          <a href="#features" className="hover:text-white transition-colors">Features</a>
+          <a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a>
+          <a
+            href="https://github.com/Prajin2k/SprintHive"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-white transition-colors"
+          >
+            GitHub
+          </a>
+          <Link to="/login" className="hover:text-white transition-colors">Sign In</Link>
         </div>
       </div>
     </footer>
   );
 }
 
-/* ─── Main Export ────────────────────────────────────────────────── */
 export default function LandingPage() {
   return (
-    <div className="dark min-h-screen bg-surface-900 text-white font-sans antialiased">
+    <div className="dark min-h-screen bg-[#0B1120] text-white font-sans antialiased">
       <Navbar />
       <main>
         <HeroSection />
         <FeaturesSection />
         <HowItWorksSection />
-        <RolesSection />
         <CTASection />
       </main>
       <Footer />

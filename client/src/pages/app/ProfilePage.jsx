@@ -6,7 +6,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, XCircle } from 'lucide-react';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../../components/common/BrandLogo';
 
 import useAuth from '../../hooks/useAuth';
 import useOrg from '../../hooks/useOrg';
@@ -402,7 +402,7 @@ function SecurityTab() {
   return (
     <div className="max-w-md">
       <div className="mb-6 p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 text-xs text-amber-300/90 leading-relaxed">
-        ⚠️ Changing your password will sign you out of <strong>all devices</strong>. You'll need to log in again.
+        ⚠️ Changing your password will sign you out of <strong>all devices</strong>. You&apos;ll need to log in again.
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -498,10 +498,7 @@ export default function ProfilePage() {
       <header className="border-b border-surface-600 bg-surface-900/90 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <img src={logoIcon} alt="Sprint Hive" className="w-8 h-8 object-contain" />
-            <span className="font-bold text-sm text-white">
-              Sprint<span className="text-brand-400">Hive</span>
-            </span>
+            <BrandLogo variant="compact" size="sm" />
           </Link>
 
           <div className="flex items-center gap-3">

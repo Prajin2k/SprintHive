@@ -7,7 +7,8 @@ import useAuth from '../../hooks/useAuth';
 import { fetchMyOrgs, switchActiveOrg } from '../../store/slices/orgSlice';
 import { fetchNotifications, fetchUnreadCount } from '../../store/slices/notificationSlice';
 import orgService from '../../services/orgService';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../../components/common/BrandLogo';
+import BrandLoader from '../../components/common/BrandLoader';
 
 const STATE = { loading: 'loading', ready: 'ready', accepting: 'accepting', done: 'done', error: 'error' };
 
@@ -60,8 +61,7 @@ export default function AcceptInvitePage() {
     if (state === STATE.loading) {
       return (
         <div className="flex flex-col items-center justify-center gap-3 text-center">
-          <img src={logoIcon} alt="Loading" className="w-10 h-10 object-contain animate-pulse-slow mx-auto" />
-          <p className="text-surface-400 text-sm font-medium">Loading invite…</p>
+          <BrandLoader label="Loading invite…" size="sm" />
         </div>
       );
     }
@@ -83,7 +83,7 @@ export default function AcceptInvitePage() {
       return (
         <div className="card text-center">
           <div className="text-5xl mb-4">🎉</div>
-          <h1 className="text-xl font-bold text-white mb-2">You're in!</h1>
+          <h1 className="text-xl font-bold text-white mb-2">You&apos;re in!</h1>
           <p className="text-surface-400 text-sm">Redirecting to your new workspace…</p>
         </div>
       );
@@ -93,8 +93,10 @@ export default function AcceptInvitePage() {
     return (
       <div className="card animate-slide-up">
         <div className="text-center mb-6">
-          <img src={logoIcon} alt="Sprint Hive" className="w-10 h-10 mb-3 object-contain mx-auto" />
-          <h1 className="text-xl font-bold text-white mb-1">You're invited!</h1>
+          <div className="flex justify-center mb-3">
+            <BrandLogo variant="symbol" size="md" />
+          </div>
+          <h1 className="text-xl font-bold text-white mb-1">You&apos;re invited!</h1>
           <p className="text-surface-400 text-sm">
             <strong className="text-white">{invite?.invitedBy?.name || 'Someone'}</strong>
             {' '}invited you to join

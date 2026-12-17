@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { initAuth } from './store/slices/authSlice';
@@ -10,31 +10,32 @@ import useOrg from './hooks/useOrg';
 
 // Public pages
 import LandingPage from './pages/LandingPage.jsx';
-import NotFoundPage from './pages/NotFoundPage.jsx';
-
-// Auth pages
-import LoginPage from './pages/auth/LoginPage.jsx';
-import RegisterPage from './pages/auth/RegisterPage.jsx';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx';
-import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx';
-import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx';
-
-// App pages
-import AppShell from './components/layout/AppShell.jsx';
+import BrandLoader from './components/common/BrandLoader.jsx';
 import ProtectedRoute from './components/auth/ProtectedRoute.jsx';
-import ProfilePage from './pages/app/ProfilePage.jsx';
-import OnboardingPage from './pages/app/OnboardingPage.jsx';
-import OrgSettingsPage from './pages/app/OrgSettingsPage.jsx';
-import AcceptInvitePage from './pages/app/AcceptInvitePage.jsx';
 
-import DashboardPage from './pages/app/DashboardPage.jsx';
-import ProjectListPage from './pages/app/ProjectListPage.jsx';
-import ProjectDetailPage from './pages/app/ProjectDetailPage.jsx';
-import CalendarPage from './pages/app/CalendarPage.jsx';
-import AnalyticsPage from './pages/app/AnalyticsPage.jsx';
-import ActivityPage from './pages/app/ActivityPage.jsx';
-import SettingsPage from './pages/app/SettingsPage.jsx';
-import MyTasksPage from './pages/app/MyTasksPage.jsx';
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
+
+// Auth pages (lazy-loaded)
+const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage.jsx'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx'));
+const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage.jsx'));
+
+// App pages (lazy-loaded)
+const AppShell = lazy(() => import('./components/layout/AppShell.jsx'));
+const OnboardingPage = lazy(() => import('./pages/app/OnboardingPage.jsx'));
+const OrgSettingsPage = lazy(() => import('./pages/app/OrgSettingsPage.jsx'));
+const AcceptInvitePage = lazy(() => import('./pages/app/AcceptInvitePage.jsx'));
+
+const DashboardPage = lazy(() => import('./pages/app/DashboardPage.jsx'));
+const ProjectListPage = lazy(() => import('./pages/app/ProjectListPage.jsx'));
+const ProjectDetailPage = lazy(() => import('./pages/app/ProjectDetailPage.jsx'));
+const CalendarPage = lazy(() => import('./pages/app/CalendarPage.jsx'));
+const AnalyticsPage = lazy(() => import('./pages/app/AnalyticsPage.jsx'));
+const ActivityPage = lazy(() => import('./pages/app/ActivityPage.jsx'));
+const SettingsPage = lazy(() => import('./pages/app/SettingsPage.jsx'));
+const MyTasksPage = lazy(() => import('./pages/app/MyTasksPage.jsx'));
 
 import { socket } from './services/socket';
 
@@ -47,15 +48,19 @@ function GuestRoute({ children }) {
 }
 
 function OnboardingGate({ children }) {
+  const dispatch = useDispatch();
   const { hasOrgs, isLoading, hasFetchedOnce } = useOrg();
+
+  useEffect(() => {
+    if (!hasFetchedOnce && !isLoading) {
+      dispatch(fetchMyOrgs());
+    }
+  }, [hasFetchedOnce, isLoading, dispatch]);
 
   if (isLoading || !hasFetchedOnce) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="text-center">
-          <div className="spinner mb-3" />
-          <p className="text-surface-400">Loading workspace…</p>
-        </div>
+        <BrandLoader label="Loading workspace…" />
       </div>
     );
   }
@@ -107,15 +112,37 @@ function AppWithOrgs() {
   if (isLoading || !hasFetchedOnce) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="text-center">
-          <div className="spinner mb-3" />
-          <p className="text-surface-400">Restoring workspace…</p>
-        </div>
+        <BrandLoader label="Restoring workspace…" />
       </div>
     );
   }
 
   return <AppShell />;
+}
+
+function RouteMeta() {
+  const { pathname } = useLocation();
+  const isPublicIndexable = pathname === '/';
+
+  useEffect(() => {
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', isPublicIndexable ? 'index, follow' : 'noindex, nofollow');
+  }, [isPublicIndexable]);
+
+  return null;
+}
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <BrandLoader label="Loading SprintHive…" />
+    </div>
+  );
 }
 
 export default function App() {
@@ -127,7 +154,10 @@ export default function App() {
   }, [dispatch]);
  
   return (
-    <Routes>
+    <>
+      <RouteMeta />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
       {/* ── Public ────────────────────────────────────────── */}
       <Route path="/" element={<LandingPage />} />
 
@@ -142,7 +172,7 @@ export default function App() {
       <Route path="/accept-invite/:token" element={<AcceptInvitePage />} />
 
       {/* ── Standalone protected pages (own layout) ─────────── */}
-      <Route path="/app/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+      <Route path="/app/profile" element={<ProtectedRoute><Navigate to="/app/settings" replace /></ProtectedRoute>} />
       <Route
         path="/app/onboarding"
         element={
@@ -176,6 +206,8 @@ export default function App() {
 
       {/* ── 404 ──────────────────────────────────────────── */}
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

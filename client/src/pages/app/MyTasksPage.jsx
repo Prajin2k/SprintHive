@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { format, isPast, isToday } from 'date-fns';
@@ -22,7 +22,7 @@ import {
   selectMyTaskError,
   clearMyTasks,
 } from '../../store/slices/myTaskSlice';
-import emptyStateImg from '../../assets/empty_state.png';
+import emptyStateImg from '../../assets/empty_state.webp';
 
 const TASK_STATUSES = ['', 'backlog', 'todo', 'in-progress', 'code-review', 'testing', 'completed'];
 const TASK_PRIORITIES = ['', 'low', 'medium', 'high', 'critical'];

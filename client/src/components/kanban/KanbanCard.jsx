@@ -1,4 +1,3 @@
-import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { format, isPast } from 'date-fns';
@@ -35,8 +34,8 @@ const KanbanCard = ({ task, isOverlay = false, isDragDisabled = false, onClick }
       style={style}
       {...(isDragDisabled ? {} : attributes)}
       {...(isDragDisabled ? {} : listeners)}
-      onClick={!isDragDisabled && onClick ? onClick : undefined}
-      className={`glass card-hover rounded-lg p-3 text-sm flex flex-col gap-2 border-l-4 ${priorityColors[task.priority] || 'border-l-surface-600'} ${isDragDisabled ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'} ${isOverlay ? 'shadow-2xl scale-105 rotate-2' : ''}`}
+      onClick={onClick}
+      className={`glass card-hover rounded-lg p-3 text-sm flex flex-col gap-2 border-l-4 ${priorityColors[task.priority] || 'border-l-surface-600'} ${isDragDisabled ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'} ${isOverlay ? 'shadow-2xl scale-105 rotate-2' : ''}`}
     >
       <div className="flex justify-between items-start gap-2">
         <p className="text-surface-50 font-medium line-clamp-2 leading-snug flex-1">
@@ -48,11 +47,20 @@ const KanbanCard = ({ task, isOverlay = false, isDragDisabled = false, onClick }
       </div>
 
       <div className="flex flex-wrap gap-1 mt-1">
-        {task.labels?.slice(0, 2).map((label, idx) => (
-          <span key={idx} className="text-[10px] bg-surface-700 text-surface-300 px-1.5 py-0.5 rounded">
-            {label}
-          </span>
-        ))}
+        {task.labels?.slice(0, 3).map((label, idx) => {
+          const key = label?._id || idx;
+          const labelName = typeof label === 'object' ? label.name : label;
+          const labelColor = typeof label === 'object' ? label.color : null;
+          return (
+            <span
+              key={key}
+              className="text-[10px] px-1.5 py-0.5 rounded font-medium text-white"
+              style={labelColor ? { backgroundColor: labelColor } : undefined}
+            >
+              {labelName}
+            </span>
+          );
+        })}
       </div>
 
       <div className="flex justify-between items-center mt-2 pt-2 border-t border-surface-700/50">

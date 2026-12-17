@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Outlet, NavLink, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
-import toast from 'react-hot-toast';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -10,6 +9,7 @@ import {
   BarChart2,
   Activity,
   Settings,
+  UserCog,
   LogOut,
   Menu,
   X,
@@ -23,7 +23,7 @@ import { logoutUser } from '../../store/slices/authSlice';
 import OrgSwitcher from './OrgSwitcher';
 import NotificationBell from './NotificationBell';
 import GlobalSearch from './GlobalSearch';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../common/BrandLogo';
 
 /* ── Nav item definition ──────────────────────────────────────────── */
 const NAV_ITEMS = [
@@ -63,7 +63,7 @@ export default function AppShell() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { activeOrg, userOrgRole } = useOrg();
+  const { userOrgRole } = useOrg();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -75,11 +75,10 @@ export default function AppShell() {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo area */}
-      <div className="px-4 pt-5 pb-3 flex items-center gap-2.5 flex-shrink-0">
-        <img src={logoIcon} alt="Sprint Hive" className="w-8 h-8 object-contain flex-shrink-0" />
-        <span className="font-bold text-sm text-white tracking-tight">
-          Sprint<span className="text-brand-400">Hive</span>
-        </span>
+      <div className="px-4 pt-5 pb-3 flex items-center flex-shrink-0">
+        <Link to="/app" className="group">
+          <BrandLogo variant="compact" size="sm" />
+        </Link>
       </div>
 
       {/* Org switcher */}
@@ -102,6 +101,24 @@ export default function AppShell() {
           Settings
         </p>
         <NavLink
+          to="/app/settings"
+          end
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${
+              isActive
+                ? 'bg-brand-500/15 text-white border border-brand-500/20'
+                : 'text-surface-300 hover:text-white hover:bg-surface-800'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <UserCog size={17} className={isActive ? 'text-brand-400' : 'text-surface-400 group-hover:text-surface-200'} />
+              <span>Account Settings</span>
+            </>
+          )}
+        </NavLink>
+        <NavLink
           to="/app/settings/organization"
           className={({ isActive }) =>
             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 group ${
@@ -123,7 +140,7 @@ export default function AppShell() {
       {/* Bottom user section */}
       <div className="p-3 border-t border-surface-600 flex-shrink-0">
         <div className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-surface-800 transition-colors group cursor-pointer"
-             onClick={() => navigate('/app/profile')}>
+             onClick={() => navigate('/app/settings')}>
           {/* Avatar */}
           <div className="w-8 h-8 rounded-lg overflow-hidden bg-brand-500/20 border border-brand-500/30 flex items-center justify-center text-sm font-bold text-brand-300 flex-shrink-0">
             {user?.avatar ? (
@@ -194,12 +211,9 @@ export default function AppShell() {
             <Menu size={20} />
           </button>
 
-          {/* Sprint Hive wordmark (mobile) */}
-          <Link to="/app" className="lg:hidden flex items-center gap-2">
-            <img src={logoIcon} alt="Sprint Hive" className="w-6 h-6 object-contain" />
-            <span className="text-sm font-bold">
-              Sprint<span className="text-brand-400">Hive</span>
-            </span>
+          {/* SprintHive wordmark (mobile) */}
+          <Link to="/app" className="lg:hidden flex items-center group">
+            <BrandLogo variant="compact" size="xs" />
           </Link>
 
           {/* Desktop: spacer */}
@@ -210,9 +224,9 @@ export default function AppShell() {
             <GlobalSearch />
             <NotificationBell />
             <button
-              onClick={() => navigate('/app/profile')}
+              onClick={() => navigate('/app/settings')}
               className="w-8 h-8 rounded-lg overflow-hidden bg-brand-500/20 border border-brand-500/30 hover:border-brand-400 transition-all duration-150 flex items-center justify-center text-sm font-bold text-brand-300"
-              title="Profile"
+              title="Account Settings"
             >
               {user?.avatar ? (
                 <img src={user.avatar} alt="Avatar" className="w-full h-full object-cover" />

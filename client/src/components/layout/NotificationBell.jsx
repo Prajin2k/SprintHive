@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
@@ -13,12 +13,12 @@ import {
   addNotification,
   deleteNotification,
 } from '../../store/slices/notificationSlice';
-import { fetchMyOrgs, switchActiveOrg } from '../../store/slices/orgSlice';
+import { fetchMyOrgs } from '../../store/slices/orgSlice';
 import { fetchProjects } from '../../store/slices/projectSlice';
 import orgService from '../../services/orgService';
 import { socket } from '../../services/socket';
 import useAuth from '../../hooks/useAuth';
-import logoIcon from '../../assets/logo_icon.png';
+import BrandLogo from '../common/BrandLogo';
 
 function InvitationCard({ notif, onAccept, onDecline, isProcessing }) {
   const orgName = notif.meta?.organization?.name || 'Organization';
@@ -84,11 +84,12 @@ const NotificationBell = () => {
 
     dispatch(fetchUnreadCount());
 
-    socket.on('notification', (notif) => {
+    const handleNotification = (notif) => {
       dispatch(addNotification(notif));
-    });
+    };
+    socket.on('notification', handleNotification);
 
-    return () => socket.off('notification');
+    return () => socket.off('notification', handleNotification);
   }, [dispatch, isAuthenticated, accessToken]);
 
   useEffect(() => {
@@ -248,7 +249,7 @@ const NotificationBell = () => {
                           alt=""
                         />
                       ) : (
-                        <img src={logoIcon} alt="Sprint Hive" className="w-5 h-5 object-contain" />
+                        <BrandLogo variant="symbol" size="xs" animated={false} />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">

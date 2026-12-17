@@ -254,3 +254,61 @@ body {
     @apply absolute bottom-[-1px] left-0 right-0 h-0.5 bg-brand-500 rounded-full;
   }
 }
+
+
+/* ── Agile Hive Brand Animations ────────────────────────────── */
+@keyframes hiveFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-2.5px); }
+}
+
+@keyframes hiveNodePulse {
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  35%      { opacity: 1; transform: scale(1.25); }
+}
+
+@keyframes hiveDashFlow {
+  to { stroke-dashoffset: -14; }
+}
+
+@keyframes hiveCellSeq {
+  0%, 100% { opacity: 0.55; }
+  33%      { opacity: 1; }
+}
+
+.hive-float {
+  animation: hiveFloat 4s ease-in-out infinite;
+}
+
+.hive-node-1,
+.hive-node-2,
+.hive-node-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hiveNodePulse 2.4s ease-in-out infinite;
+}
+.hive-node-2 { animation-delay: 0.8s; }
+.hive-node-3 { animation-delay: 1.6s; }
+
+.hive-link-flow {
+  animation: hiveDashFlow 2.2s linear infinite;
+}
+
+.hive-loader-cell-1 { animation: hiveCellSeq 1.8s ease-in-out infinite; }
+.hive-loader-cell-2 { animation: hiveCellSeq 1.8s ease-in-out 0.6s infinite; }
+.hive-loader-cell-3 { animation: hiveCellSeq 1.8s ease-in-out 1.2s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hive-float,
+  .hive-node-1,
+  .hive-node-2,
+  .hive-node-3,
+  .hive-link-flow,
+  .hive-loader-cell-1,
+  .hive-loader-cell-2,
+  .hive-loader-cell-3 {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
