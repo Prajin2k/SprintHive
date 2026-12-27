@@ -47,6 +47,9 @@ jobs:
       - name: Install backend dependencies
         run: npm ci --prefix backend
 
+      - name: Install client dependencies (needed for socket.io-client in backend Socket.IO tests)
+        run: npm ci --prefix client
+
       - name: Run backend unit and security regression tests
         env:
           NODE_ENV: test
