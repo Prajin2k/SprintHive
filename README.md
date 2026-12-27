@@ -1,10 +1,7 @@
 <div align="center">
-  <img src="docs/assets/sprinthive-logo.svg" alt="SprintHive Agile Hive Logo" width="76" height="76" />
-  <h1>SprintHive</h1>
-  <p><strong>Plan. Collaborate. Deliver.</strong></p>
-  <p>
-    A full-stack Agile project management and real-time team collaboration SaaS platform featuring multi-organization workspaces, role-based access control, sprint planning, interactive Kanban boards, bug tracking, and secure private cloud attachments.
-  </p>
+  <img src="docs/assets/hero-banner.svg" alt="SprintHive — Agile Project Management &amp; Real-Time Collaboration (Plan. Collaborate. Deliver.)" width="100%" />
+
+  <br /><br />
 
   <p>
     <a href="https://sprinthive.vercel.app/"><strong>Live Demo</strong></a> ·
@@ -12,54 +9,61 @@
     <a href="docs/API.md"><strong>API Reference</strong></a> ·
     <a href="docs/SECURITY.md"><strong>Security</strong></a> ·
     <a href="docs/TESTING.md"><strong>Testing</strong></a> ·
-    <a href="https://prajindev.vercel.app/"><strong>Portfolio</strong></a>
+    <a href="docs/DEPLOYMENT.md"><strong>Deployment</strong></a> ·
+    <a href="https://prajindev.vercel.app/"><strong>Developer Portfolio</strong></a>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 18" />
-    <img src="https://img.shields.io/badge/Redux_Toolkit-2-764ABC?style=flat-square&logo=redux&logoColor=white" alt="Redux Toolkit" />
-    <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 20+" />
-    <img src="https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white" alt="Express 4" />
-    <img src="https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white" alt="MongoDB Atlas" />
-    <img src="https://img.shields.io/badge/Socket.IO-4-010101?style=flat-square&logo=socket.io&logoColor=white" alt="Socket.IO 4" />
-    <img src="https://img.shields.io/badge/Cloudinary-Private_Storage-3448C5?style=flat-square&logo=cloudinary&logoColor=white" alt="Cloudinary" />
-    <img src="https://img.shields.io/badge/Brevo-HTTPS_Email-0B996E?style=flat-square" alt="Brevo HTTPS Email" />
+    <a href="https://github.com/Prajin2k/SprintHive/actions/workflows/ci.yml">
+      <img src="https://github.com/Prajin2k/SprintHive/actions/workflows/ci.yml/badge.svg?branch=main" alt="SprintHive CI" />
+    </a>
+    <img src="https://img.shields.io/badge/React-18-0F172A?style=flat-square&logo=react&logoColor=61DAFB" alt="React 18" />
+    <img src="https://img.shields.io/badge/Vite-5-0F172A?style=flat-square&logo=vite&logoColor=646CFF" alt="Vite 5" />
+    <img src="https://img.shields.io/badge/Redux_Toolkit-2-0F172A?style=flat-square&logo=redux&logoColor=A78BFA" alt="Redux Toolkit 2" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-3-0F172A?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS 3" />
+    <img src="https://img.shields.io/badge/Node.js-20%2B-0F172A?style=flat-square&logo=node.js&logoColor=10B981" alt="Node.js 20+" />
+    <img src="https://img.shields.io/badge/Express-4-0F172A?style=flat-square&logo=express&logoColor=F8FAFC" alt="Express 4" />
+    <img src="https://img.shields.io/badge/MongoDB-Atlas-0F172A?style=flat-square&logo=mongodb&logoColor=10B981" alt="MongoDB Atlas" />
+    <img src="https://img.shields.io/badge/Socket.IO-4-0F172A?style=flat-square&logo=socket.io&logoColor=FBBF24" alt="Socket.IO 4" />
+    <img src="https://img.shields.io/badge/JWT-Rotation-0F172A?style=flat-square&logo=jsonwebtokens&logoColor=F59E0B" alt="JWT Rotation" />
+    <img src="https://img.shields.io/badge/Cloudinary-Private_Storage-0F172A?style=flat-square&logo=cloudinary&logoColor=60A5FA" alt="Cloudinary" />
+    <img src="https://img.shields.io/badge/Brevo-HTTPS_Email-0F172A?style=flat-square&color=10B981&labelColor=0F172A" alt="Brevo HTTPS Email" />
   </p>
 </div>
 
 ---
 
+## Engineering Highlights
+
+| Engineering Area | Verified Result | Verification Basis |
+| :--- | :--- | :--- |
+| **Multi-Tenant Isolation & IDOR** | Organization & project boundary enforcement on every REST route and Socket.IO room | `phase1.security.test.js`, `phase2.rbac-and-workflows.test.js` |
+| **5-Role Access Control** | Server-side `owner`, `manager`, `teamlead`, `developer`, `tester` permission matrix | `rbac.middleware.js` + `phase2.rbac-and-workflows.test.js` |
+| **Private File Storage** | Authenticated Cloudinary storage with **300s** expiring signed URLs and **HTTP 413** (`>10 MB`) rejection | `file.controller.js` + `phase1.security.test.js` + live production check |
+| **Session & Token Security** | Short-lived access JWTs (`15m`) + rotating `HttpOnly` refresh cookies (`7d`) with reuse detection | `auth.controller.js` + `phase1.security.test.js` |
+| **Real-Time Collaboration** | JWT-authenticated Socket.IO rooms with membership checks and member-removal eviction | `socket/index.js` + 2-session live `wss://` production check |
+| **Automated Test Coverage** | **23/23** backend tests (`node --test`), **9/9** frontend unit tests, **0** ESLint warnings/errors | Fresh local execution (`npm test` & `npm run lint`) |
+
+---
+
 ## Overview
 
-**SprintHive** brings organizations, projects, sprints, and engineering teams together in one collaborative workspace. Built with React 18, Redux Toolkit, Node.js, Express, MongoDB Atlas, and Socket.IO, it combines multi-tenant workspace isolation, five-role access control, real-time synchronization, authenticated Cloudinary attachments, and PDF project reporting.
+**SprintHive** is a full-stack Agile project management and real-time team collaboration SaaS platform built with React 18, Redux Toolkit, Node.js, Express, MongoDB Atlas, and Socket.IO. It unifies multi-organization workspaces, sprint planning, interactive Kanban boards, bug tracking, private cloud attachments, analytics dashboards, and PDF project reporting under strict server-side multi-tenant access control.
 
 ### Problem & Solution
 
 | Challenge | How SprintHive Addresses It |
 | :--- | :--- |
-| Teams lack centralized project, sprint, and bug visibility | Unifies project lifecycles, sprint planning, 6-column Kanban boards, and bug triage in one workspace |
-| Multiple organizations and projects require strict data isolation | Enforces per-organization and per-project membership checks (`OrganizationMember`, `Project.members`) on every route and Socket.IO room |
-| Different team responsibilities require distinct permissions | Enforces five organization roles (`owner`, `manager`, `teamlead`, `developer`, `tester`) server-side |
-| Manual status updates cause team communication delays | Broadcasts task updates and in-app notifications in real time over authenticated Socket.IO rooms |
-| Shared project files risk unauthorized public exposure | Stores attachments in authenticated Cloudinary storage and serves 300-second expiring signed download URLs |
-| Ephemeral cloud containers block SMTP and lose local uploads | Uses Brevo HTTPS transactional email (`443`) and persistent Cloudinary cloud storage |
+| Teams lack unified visibility across sprints, Kanban boards, and bugs | Combines sprint lifecycles, 6-column drag-and-drop Kanban boards, bug triage, and PDF reporting in one workspace |
+| Multi-organization SaaS apps risk cross-tenant and cross-project leaks | Resolves `OrganizationMember` and `Project.members` server-side on every REST endpoint and Socket.IO room join |
+| Different engineering roles require distinct operational boundaries | Enforces five per-organization roles (`owner`, `manager`, `teamlead`, `developer`, `tester`) in Express middleware |
+| Manual status updates slow down distributed teams | Broadcasts `task:updated` and `notification:new` events in real time over JWT-authenticated Socket.IO rooms |
+| Public file URLs expose private project attachments | Stores attachments as `type: 'authenticated'` in Cloudinary and redirects authorized downloads to `300s` expiring signed URLs |
+| Cloud free tiers block outbound SMTP and wipe local disk uploads | Uses Brevo HTTPS transactional email (`443`) and persistent Cloudinary cloud storage in production |
 
 ---
 
-## Core Features
-
-- **Organization Management:** Create multi-organization workspaces, invite members by email, manage pending invitations, assign roles, switch active organizations, and isolate workspace data.
-- **Project Management:** Create, edit, archive, and restore projects; manage project members with explicit assignment handling; export PDF project reports (`pdfkit`).
-- **Sprint Management:** Create, edit, start, and complete sprints with date validation, backlog-to-sprint assignment, progress tracking, and explicit unfinished-task handling.
-- **Kanban & Task Management:** Six-column drag-and-drop Kanban board (`@dnd-kit`), priorities, due dates, organization-scoped labels, task comments, private file attachments, and `My Tasks` summary.
-- **Bug Tracking:** Report bugs with severity/priority and linked tasks, assign developers, transition statuses (`open` -> `in-progress` -> `fixed` -> `verified` -> `closed`), and record activity history.
-- **Team Collaboration & Notifications:** Real-time Socket.IO task updates and notifications, global search, calendar deadline view, and organization activity timelines.
-- **Analytics & Reporting:** Organization and project completion metrics, task/bug distributions, and PDF report exports.
-- **Authentication & Security:** Email verification, password recovery, short-lived JWT access tokens with issuer validation, rotating `HttpOnly` refresh cookies with reuse detection, rate limiting, and strict CORS.
-
----
-
-## Screenshots
+## Application Screenshots
 
 > Public landing screenshots were captured from the live production deployment (`https://sprinthive.vercel.app/`). Authenticated workspace screenshots were captured in an isolated local demonstration environment using synthetic project data.
 
@@ -84,21 +88,46 @@
       <p align="center"><sub><strong>Sprint Planning</strong> (Local Demo) — Active sprint progress and backlog</sub></p>
     </td>
   </tr>
+</table>
+
+<details>
+<summary>Additional Screenshots (Analytics, Authentication &amp; Mobile Responsive View)</summary>
+
+<table>
   <tr>
     <td width="50%">
       <img src="docs/screenshots/analytics.webp" alt="SprintHive Analytics Dashboard (Local Demo)" />
       <p align="center"><sub><strong>Analytics &amp; Metrics</strong> (Local Demo) — Task and bug distributions</sub></p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/mobile-landing.webp" alt="SprintHive Mobile Responsive View (Production)" />
-      <p align="center"><sub><strong>Mobile Responsive View</strong> (Production, 390x844) — Zero horizontal overflow</sub></p>
+      <img src="docs/screenshots/login.webp" alt="SprintHive Login Page (Local Demo)" />
+      <p align="center"><sub><strong>Authentication</strong> (Local Demo) — Branded login with refresh cookie flow</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="docs/screenshots/mobile-landing.webp" alt="SprintHive Mobile Responsive View (Production)" width="42%" />
+      <p align="center"><sub><strong>Mobile Responsive View</strong> (Production, 390×844) — Zero horizontal overflow</sub></p>
     </td>
   </tr>
 </table>
 
+</details>
+
 ---
 
-## System Architecture
+## Core Features & Agile Workflow
+
+- **Multi-Organization Workspaces:** Create isolated organizations, invite members via hashed email tokens, manage pending invitations, switch workspaces, and assign per-organization roles.
+- **Project Lifecycle & Membership:** Create, edit, archive, restore, and delete projects; manage `project.members` with explicit assignment checks on removal; export PDF reports (`pdfkit`).
+- **Sprint Planning & Backlog:** Create, edit, start, and complete sprints with date validation, backlog assignment, and explicit handling of unfinished tasks on sprint completion.
+- **6-Column Kanban Board:** Drag-and-drop (`@dnd-kit`) across `backlog` → `todo` → `in-progress` → `code-review` → `testing` → `completed`, with priorities, due dates, organization-scoped labels, comments, and private attachments.
+- **Bug Tracking:** Report bugs with severity/priority and linked tasks, assign developers, and transition through `open` → `in-progress` → `fixed` → `verified` → `closed`.
+- **Analytics, Calendar & Global Search:** Organization/project metrics (Recharts), calendar deadline view (`react-big-calendar`), activity audit log, and permission-scoped search.
+
+---
+
+## System & Multi-Tenant Architecture
 
 ```mermaid
 flowchart LR
@@ -115,9 +144,9 @@ flowchart LR
   API -->|"HTTPS /v3/smtp/email"| Brevo["Brevo Email"]
 ```
 
-- **Multi-Tenant Isolation & RBAC:** Detailed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — covers organization/project hierarchies, entity relationships, Agile workflows, and real-time Socket.IO room authorization.
-- **Security Hardening:** Detailed in [docs/SECURITY.md](docs/SECURITY.md) — covers JWT refresh-token rotation, the 5-role permission matrix, IDOR remediation, private Cloudinary signed URLs (`300s` TTL), and Socket.IO room eviction.
-- **API & Socket.IO Reference:** Detailed in [docs/API.md](docs/API.md) — covers all REST endpoints, auth/role requirements, and WebSocket events.
+- **Architecture & Lifecycles:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) documents the multi-tenant hierarchy, MongoDB entity relationships, Kanban update flow, authentication rotation, attachment signing, and Socket.IO room authorization.
+- **Security Controls & RBAC Matrix:** [docs/SECURITY.md](docs/SECURITY.md) details the 5-role permission matrix, IDOR remediation, Cloudinary `300s` signed URL enforcement, and rate limiting.
+- **REST & Socket.IO Reference:** [docs/API.md](docs/API.md) documents all implemented endpoints, role scopes, and WebSocket events.
 
 ---
 
@@ -125,58 +154,46 @@ flowchart LR
 
 - **Frontend:** React 18, Vite 5, Redux Toolkit 2, React Router 6, Tailwind CSS 3, `@dnd-kit`, Recharts 2, `react-big-calendar`, `react-hook-form`, Zod, Axios, `socket.io-client`, Lucide React
 - **Backend:** Node.js (`>=20.0.0`), Express 4, Mongoose 8, Socket.IO 4, `jsonwebtoken`, `bcryptjs`, `helmet`, `express-rate-limit`, `express-validator`, `multer`, `pdfkit`, `nodemailer`, `node-cron`, Cloudinary SDK 2, Brevo HTTPS API
-- **Testing & Tooling:** Node.js test runner (`node --test`), Playwright (Chromium & Firefox), ESLint 9 (flat config)
-- **Deployment:** Vercel (frontend), Render (backend), MongoDB Atlas (database), Cloudinary (private attachments), Brevo (transactional email)
+- **Testing & CI:** Node.js test runner (`node --test`), ESLint 9 (flat config), GitHub Actions CI (`mongo:7` service container)
+- **Deployment:** Vercel (frontend), Render (backend), MongoDB Atlas (database), Cloudinary (private storage), Brevo (transactional email)
 
 ---
 
-## Testing & Verification Summary
+## Engineering & Performance Improvements
 
-Full evidence is documented in [docs/TESTING.md](docs/TESTING.md):
-
-- **Backend Automated Suites (`npm test --prefix backend`):** **23/23 passed** (8 mocked Brevo/SMTP unit tests + 15 integration/security tests against isolated local MongoDB covering CORS, IDOR, HTTP `413`, PDF reports, Socket.IO JWT/rooms, RBAC, labels, and sprints).
-- **Frontend Unit Tests (`npm test --prefix client`):** **9/9 passed** (`bugSlice`, `labelSlice`, `apiBase` URL/Socket resolution).
-- **Frontend Lint & Build:** ESLint 9 passed (`0` errors, `0` warnings); Vite production build passed (`0` chunk-size warnings).
-- **Live Production Checks (`sprinthive.vercel.app` & `sprinthive-api.onrender.com`):** Verified MongoDB Atlas read/write, strict CORS, Brevo verification email delivery, Chromium & Firefox login/reload persistence, 2-session Socket.IO sync, private PNG/JPG/TXT/PDF signed downloads, `300s` signed URL expiration (`401` after `366s`), HTTP `413` oversized rejection, and SEO/canonical/`noindex` headers.
+- **Route & Chart Code Splitting:** Lazy-loaded application pages, analytics charts (`charts-vendor`), and calendar views (`calendar-vendor`) in Vite 5 so the production build completes with zero chunk-size warnings (`client/vite.config.js`).
+- **Server-Side Task Aggregation:** `/api/my-tasks` computes due, overdue, and completed summary counts on the server with accurate timezone bounds rather than truncating client-side lists.
+- **Private Attachment & Favicon Hardening:** Eliminated unauthenticated static `/uploads` exposure for attachments, enforced `private_download_url()` 300-second TTLs, added `413` handling for `>10 MB` uploads, and excluded all favicon/icon routes from Vercel SPA rewrites (`client/vercel.json`).
 
 ---
 
-## Project Directory Structure
+## Project Structure
 
 ```text
 sprint-hive/
+├── .github/workflows/ci.yml   # GitHub Actions CI (backend + MongoDB 7, frontend lint/test/build)
 ├── backend/
-│   ├── config/          # MongoDB connection (db.js)
-│   ├── controllers/     # Auth, org, project, sprint, task, bug, comment, file, label, analytics
-│   ├── middlewares/     # JWT protect, RBAC, Multer upload, validation
-│   ├── models/          # 13 Mongoose schemas + index registry
-│   ├── routes/          # Express REST route definitions
-│   ├── services/        # Brevo/SMTP email, Cloudinary upload, notifications
-│   ├── socket/          # Socket.IO auth & room authorization
-│   ├── tests/           # Unit, integration, and security regression suites
-│   ├── utils/           # AppError, asyncHandler, tokenUtils, emailTemplates
-│   ├── .env.example
-│   ├── package.json
+│   ├── config/                # MongoDB connection (db.js)
+│   ├── controllers/           # Auth, org, project, sprint, task, bug, comment, file, label, analytics
+│   ├── middlewares/           # JWT protect, RBAC, Multer upload, validation
+│   ├── models/                # 13 Mongoose schemas + index registry
+│   ├── routes/                # Express REST route definitions
+│   ├── services/              # Brevo/SMTP email, Cloudinary upload, notifications
+│   ├── socket/                # Socket.IO auth & room authorization
+│   ├── tests/                 # 4 test suites (23 tests)
 │   └── server.js
 ├── client/
-│   ├── public/          # Static favicons, manifest, og-image, robots.txt, sitemap.xml
-│   ├── src/
-│   │   ├── components/  # BrandLogo, BrandLoader, Kanban, Sprints, Bugs, Labels, Layout
-│   │   ├── hooks/       # useAuth, useOrg, useProject, useTask
-│   │   ├── pages/       # LandingPage, Auth pages, Dashboard, Projects, Analytics, Settings
-│   │   ├── services/    # Axios instance, refresh queue, Socket.IO client, API modules
-│   │   ├── store/       # Redux Toolkit store and slices
-│   │   └── utils/       # apiBase URL normalization + tests
+│   ├── public/                # Favicons (16-512px, SVG, ICO), manifest, og-image, robots.txt, sitemap.xml
+│   ├── src/                   # Components, hooks, pages, Redux store, API/Socket services
 │   ├── eslint.config.js
 │   ├── vercel.json
-│   ├── .env.example
-│   ├── package.json
 │   └── vite.config.js
 ├── docs/
-│   ├── assets/          # Official SprintHive SVG logo
-│   ├── screenshots/     # Production and synthetic demo WebP screenshots
+│   ├── assets/                # Official SprintHive logo, hero-banner.svg, github-social-preview.png
+│   ├── screenshots/           # Production & isolated local demo WebP screenshots
 │   ├── API.md
 │   ├── ARCHITECTURE.md
+│   ├── DEPLOYMENT.md
 │   ├── SECURITY.md
 │   └── TESTING.md
 ├── render.yaml
@@ -185,16 +202,7 @@ sprint-hive/
 
 ---
 
-## Installation & Local Development (Windows PowerShell)
-
-### Prerequisites
-
-- **Node.js `>=20.0.0`** and **npm**
-- **MongoDB** (local MongoDB instance or MongoDB Atlas URI)
-- **Cloudinary** account (required in production; optional in local development, where uploads fall back to local disk)
-- **Brevo** API key or SMTP credentials (optional in local development, where emails log to the backend console)
-
-### Setup & Commands
+## Getting Started
 
 ```powershell
 # 1. Clone and install dependencies
@@ -203,61 +211,45 @@ cd sprint-hive
 npm install --prefix backend
 npm install --prefix client
 
-# 2. Configure environment variables (copy .env.example -> .env and fill placeholders)
+# 2. Configure environment variables (see docs/DEPLOYMENT.md for full table)
 Copy-Item backend\.env.example backend\.env
 
-# 3. Run backend (http://localhost:5000) and frontend (http://localhost:5173) in separate terminals
+# 3. Start backend (http://localhost:5000) and frontend (http://localhost:5173)
 npm run dev --prefix backend
 npm run dev --prefix client
-
-# 4. Run tests, lint, and production build
-npm test --prefix backend
-npm test --prefix client
-npm run lint --prefix client
-npm run build --prefix client
 ```
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the complete environment variable reference and production hosting architecture.
 
 ---
 
-## Environment Variables
+## Testing & Quality Assurance
 
-| Variable | Side | Required | Purpose & Safe Placeholder |
-| :--- | :--- | :---: | :--- |
-| `PORT` | Backend | Optional | HTTP port (`5000` local, `10000` Render) |
-| `NODE_ENV` | Backend | Yes | `development`, `test`, or `production` |
-| `MONGO_URI` | Backend | Yes | MongoDB URI (`mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/sprinthive?...`) |
-| `JWT_ACCESS_SECRET` | Backend | Yes | Secret for 15m access JWTs (`<64-char-random-hex>`) |
-| `JWT_REFRESH_SECRET` | Backend | Yes | Secret for 7d refresh JWTs (`<64-char-random-hex>`) |
-| `JWT_ACCESS_EXPIRES_IN` | Backend | Optional | Access token TTL (`15m`) |
-| `JWT_REFRESH_EXPIRES_IN` | Backend | Optional | Refresh token TTL (`7d`) |
-| `CLIENT_URL` | Backend | Yes | Allowed frontend origin (`http://localhost:5173` or `https://sprinthive.vercel.app`) |
-| `CORS_ORIGINS` | Backend | Optional | Comma-separated extra allowed origins |
-| `TRUST_PROXY` | Backend | Prod | `true` behind Render/reverse proxy |
-| `COOKIE_SAME_SITE` | Backend | Prod | `lax` (same-site) or `none` (cross-site HTTPS) |
-| `EMAIL_PROVIDER` | Backend | Prod | `brevo` (HTTPS API) or `smtp` (Nodemailer) |
-| `BREVO_API_KEY` | Backend | If Brevo | Brevo v3 transactional API key (`<brevo-api-key>`) |
-| `EMAIL_FROM_NAME` | Backend | Optional | Sender display name (`SprintHive`) |
-| `EMAIL_FROM` | Backend | Prod | Verified sender address (`noreply@yourdomain.com`) |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `EMAIL_SECURE` | Backend | If SMTP | Nodemailer SMTP host, port, credentials, and TLS flag |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Backend | Prod | Cloudinary credentials for private attachments and avatars |
-| `VITE_API_URL` | Frontend | Prod | Backend origin (`https://sprinthive-api.onrender.com`; leave empty locally for Vite proxy) |
+| Check | Command | Result | Scope |
+| :--- | :--- | :--- | :--- |
+| **Backend Suites** | `npm test --prefix backend` | **23 / 23 passed** | 8 mocked email unit tests + 15 integration/security tests against isolated MongoDB |
+| **Frontend Unit Tests** | `npm test --prefix client` | **9 / 9 passed** | `bugSlice`, `labelSlice`, `resolveApiBaseUrl`, `resolveSocketUrl` |
+| **Frontend Lint** | `npm run lint --prefix client` | **0 errors / 0 warnings** | ESLint 9 flat config |
+| **Frontend Build** | `npm run build --prefix client` | **Passed** | Vite 5 production bundle (`0` chunk-size warnings) |
+
+Detailed test matrices and live production verification results (including documented Windows Playwright WebKit TLS and second-inbox limitations) are in [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
 ## Deployment & Known Limitations
 
-- **Deployment Topology:** Frontend on **Vercel** (`client/`, Vite build, `vercel.json` SPA rewrites & `X-Robots-Tag: noindex, nofollow` on private routes); Backend on **Render** (`render.yaml`, `backend/`, `/api/health`); Database on **MongoDB Atlas**; Storage on **Cloudinary**; Email via **Brevo**.
+- **Hosting:** Frontend on **Vercel** (`https://sprinthive.vercel.app/`), Backend & Socket.IO on **Render** (`https://sprinthive-api.onrender.com`), Database on **MongoDB Atlas**, Storage on **Cloudinary**, Email via **Brevo**.
 - **Known Limitations:**
-  - **Render Free Tier Cold Starts:** Initial API requests after inactivity incur cold-start latency.
-  - **Safari / Cross-Site Cookies:** `sprinthive.vercel.app` and `sprinthive-api.onrender.com` are separate origins using `SameSite=None; Secure`; strict Safari ITP settings may block third-party cookies unless same-site custom subdomains or a reverse proxy are used. Windows Playwright WebKit also hit an `SSL connect error`, leaving Safari unverified.
-  - **Live Second-Inbox Verification:** Invitation acceptance and password-reset link completion are verified by automated integration suites rather than live second-mailbox clicks in production.
-  - **Cloudinary Key Scope:** Standard Free keys run server-side with **Master Admin** permissions; narrowing to folder-scoped `create`/`read`/`delete` policies is recommended if supported by the Cloudinary plan.
+  - **Render Free Tier Cold Starts:** Initial requests after inactivity experience cold-start latency.
+  - **Cross-Origin Refresh Cookies (Safari ITP):** Separate Vercel and Render origins use `SameSite=None; Secure`; strict Safari ITP settings may block third-party cookies unless same-site custom domains or a reverse proxy are used. Windows Playwright WebKit hit an `SSL connect error`, leaving Safari unverified.
+  - **Single-Node Socket.IO:** Real-time rooms run in-memory on one Node.js instance without a Redis pub/sub adapter.
+  - **Cloudinary Key Scope:** Server-side Free plan key runs with Master Admin permissions; folder-scoped permissions are recommended if supported by the plan.
 
 ---
 
-## Author
+## Developer
 
-Developed by **Prajin M** — Software & AI Developer (independent project).
+Built by **Prajin M** — Software & AI Developer (independent project).
 
 - **Portfolio:** [https://prajindev.vercel.app/](https://prajindev.vercel.app/)
 - **GitHub:** [https://github.com/Prajin2k](https://github.com/Prajin2k)

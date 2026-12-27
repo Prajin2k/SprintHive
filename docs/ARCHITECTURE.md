@@ -118,6 +118,52 @@ sequenceDiagram
 
 ---
 
+## 6. Kanban Task Update Lifecycle
+
+1. **User Action:** User drags or updates a task card in the React `@dnd-kit` Kanban board (`KanbanBoard.jsx`), dispatching a Redux Toolkit async thunk (`taskSlice.js`).
+2. **REST Request & Middleware:** Axios sends `PATCH /api/projects/:projectId/tasks/:taskId` (or `PATCH /api/projects/:projectId/tasks/bulk-status`) with `Authorization: Bearer <accessToken>`.
+3. **Authorization Chain:** `protect` validates the JWT; `requireProjectRole` verifies active `OrganizationMember` status, project membership (`mustBeProjectMember` for `teamlead`, `developer`, `tester`), and permitted role (`owner`, `manager`, `teamlead`, `developer`).
+4. **Persistence & Side Effects:** `task.controller.js` updates the `Task` document in MongoDB, writes an `Activity` audit entry, creates assignee `Notification` records when applicable, and emits `task:updated` / `notification:new` via Socket.IO.
+5. **Client Sync:** Authorized clients in `task:<taskId>` receive the event and refresh Redux state without polling.
+
+---
+
+## 7. Authentication & Refresh Token Lifecycle
+
+```mermaid
+sequenceDiagram
+  participant C as "React Client (Axios)"
+  participant API as "Express Auth Controller"
+  participant DB as "MongoDB Atlas (User)"
+
+  C->>API: POST /api/auth/login
+  API->>DB: Verify bcrypt password & isEmailVerified
+  API-->>C: 200 { accessToken (15m) } + Set-Cookie: refreshToken (HttpOnly, Secure, SameSite)
+
+  C->>API: API Call (expired accessToken)
+  API-->>C: 401 Unauthorized
+  C->>API: POST /api/auth/refresh (HttpOnly cookie)
+  API->>DB: Verify hashed refreshToken & detect reuse
+  API->>DB: Rotate token hash in User.refreshTokens[]
+  API-->>C: 200 { new accessToken } + Set-Cookie: rotated refreshToken
+```
+
+---
+
+## 8. Secure Attachment Lifecycle
+
+1. **Upload:** `POST /api/tasks/:taskId/files` passes `protect`, `requireTaskRole`, `multer` (`10 MB` max; `413` on overflow; MIME allowlist), and uploads to Cloudinary with `type: 'authenticated'` (or local disk in non-production dev when Cloudinary is unset; `503` in production if Cloudinary is missing). Temporary Multer files are unlinked in `finally{}`.
+2. **Authorized Download:** `GET /api/tasks/:taskId/files/:fileId/download` verifies task -> project -> organization ownership and issues a `302` redirect to `cloudinary.utils.private_download_url()` with a `300`-second `expires_at` timestamp (`401` after expiry).
+3. **Static Guard:** `/uploads/:filename` serves only `avatar-*` files with `path.basename()` sanitization and `X-Content-Type-Options: nosniff`; task attachments return `403`.
+
+---
+
+## 9. Analytics & Reporting Lifecycle
+
+- **Organization & Project Analytics (`GET /api/analytics?orgId=...`):** Scoped to the caller's verified `OrganizationMember` context; aggregates task status distributions, bug counts, and sprint completion metrics across accessible projects using Mongoose queries.
+- **PDF Project Reports (`GET /api/projects/:projectId/report?format=pdf`):** Restricted to `owner`, `manager`, and `teamlead` roles; streams a generated `application/pdf` summary via `pdfkit` with sanitized `Content-Disposition` headers.
+- **Limitations:** Aggregations execute on demand against MongoDB collections rather than pre-computed OLAP tables; Socket.IO runs as a single-node server without a Redis pub/sub adapter.
+
 ## 6. Transactional Email & Notification Architecture
 
 - **Primary Provider (`EMAIL_PROVIDER=brevo`):** Uses native Node.js `fetch` against `POST https://api.brevo.com/v3/smtp/email` over HTTPS (`443`), making it compatible with Render Free Tier where outbound SMTP ports (`25`, `465`, `587`) are blocked.
